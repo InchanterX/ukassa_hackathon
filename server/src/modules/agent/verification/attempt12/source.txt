@@ -1,0 +1,19 @@
+Received baseline HEAD: 10c0ab268ba0a560d8e04f71c578924e69feca90
+Received baseline tree: bdad689149ccbfaf4b487e2a678c59fb2e42f6ed
+Standard checks: baseline runtime and registered tests with owned documentation/probe artifacts added.
+Diagnostic production checks: same baseline runtime; prepared scope fragment temporarily inserted in disposable copy only.
+No runtime or registered test source differs from received baseline.
+Runtime/test/interface SHA-256 manifest:
+cabfc1e0802802b23fd8092ac6de64119c33c5784cb91dc5702ee42c21df4e17  server/src/modules/agent/dialogue.ts
+8f39d499d67fc13c85a4e301f5acdc04bb4bc9003a9b44da4260c1657fee62d7  server/src/modules/agent/request.ts
+2f17116c83c145179243a7899839b8fc7aa4670946c4fb28bd99d9cc4c4e439f  server/src/modules/agent/composition.ts
+831a9d77f57ad4b9dc806c0b79cd088cb50addaaaa715f4dbc1102edf7d797da  server/src/modules/agent/quantities.ts
+c8dc6ad8917e402d2dd91fb3047f34ed4fd38cdfa67f15242f3290d7d4550e9e  server/src/modules/agent/dialogue.test.ts
+ba4815fa15cc2024cbde8d7b2c3e5299b055b0980452bff134c88e8c60c229bd  server/src/modules/agent/request.test.ts
+020c4ad7d4906a555dc3607b8f060c2860f1170105e6f05b59bc2adbb47c87fb  server/src/modules/orders/policy.ts
+60af90e7c02fdecca44cfdcdbba99d5c7d36ba92b8015216a58b773c7ac45c3e  server/src/modules/orders/service.ts
+141664313a964653971f45875f782cc478be08ae9364173cb2b826e8ccd46a4e  server/src/modules/orders/repository.ts
+Corrected production probe source SHA-256 manifest:
+3857f3ef58657aa534b86d8656b5da22828fbe067fa52b46e9c8737a1432fa19  server/src/modules/agent/verification/attempt12/production-scope.ts.fragment
+5109ad722846498049b3a037f966e31071adacae2b2f06c64ae2c29f8bbcc48c  server/src/modules/agent/verification/attempt12/run-production-probe.mjs
+eb41a01cf44182303b961c87718810e74ce001efb5504c7da86156eb61e00a00  server/src/modules/agent/verification/attempt12/probe.mjs

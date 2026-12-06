@@ -1,0 +1,22 @@
+Checked source: 28aca21cbe25ec9d029eaa66e290272f6cea580b
+Checked source tree: ac2e67a0d94d264df488a5bafbf1e0c083e198dc
+Runtime/tests unchanged; evidence files added after check archives were captured.
+
+Command: sh scripts/checks/run.sh validate
+Actual exit code: 0
+FAIL / Failed Tests / Failed Suites: none
+Failure assertion / stack trace: none
+Unhandled Errors / Unhandled Rejection / Uncaught Exception: none
+
+Command: sh scripts/checks/run.sh component
+Actual exit code: 0
+FAIL / Failed Tests / Failed Suites: none
+Failure assertion / stack trace: none
+Unhandled Errors / Unhandled Rejection / Uncaught Exception: none
+Test Files  41 passed (41)
+Tests  961 passed (961)
+Start at  08:05:53
+Duration  243.16s (tests 95%, import 4%, transform 1%)
+✓ server/src/modules/agent/dialogue.test.ts (75 tests) 36580ms
+✓ server/src/modules/agent/request.test.ts (15 tests) 70ms
+✓ server/src/modules/agent/input.test.ts (2 tests) 5ms

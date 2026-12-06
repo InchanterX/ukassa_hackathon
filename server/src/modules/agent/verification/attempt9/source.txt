@@ -1,0 +1,11 @@
+Verified checkout HEAD: a041f897e90b51d42f1967be81fa8d6c7d5943ea
+Verified checkout tree: e913a9d5ca523458c8fbc59a68f75ea4d1404357
+Verified agent subtree: 0f5cf56474192a5458c0fa3e03dce75324bae5e9
+Worktree at check launch: clean (HANDOFF.md git-excluded)
+Isolation ancestor: 6d72d914fae54b1daaf2b5a3e43e9b94735797a5
+Command: git merge-base --is-ancestor 6d72d914fae54b1daaf2b5a3e43e9b94735797a5 HEAD
+Ancestor exit: 0
+Diff against isolation commit for scripts/checks/run.sh and compose.yaml: empty
+origin/HEAD: 6d72d914fae54b1daaf2b5a3e43e9b94735797a5
+No fetch, reset, rebase, runner patch, filters or timeout overrides.
+Checks run sequentially from this checkout; evidence added after completion.

@@ -1,0 +1,101 @@
+Corrected production scope diagnostic; actual exit 1.
+ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  server/src/modules/agent/dialogue.test.ts > shopping dialogue against PostgreSQL 17; substituted model/store HTTP, no Live evidence > attempt12 scope: local soup restriction permits unrestricted drink composition [ 'лук' ]
+ FAIL  server/src/modules/agent/dialogue.test.ts > shopping dialogue against PostgreSQL 17; substituted model/store HTTP, no Live evidence > attempt12 scope: local soup restriction permits unrestricted drink composition null
+ FAIL  server/src/modules/agent/dialogue.test.ts > shopping dialogue against PostgreSQL 17; substituted model/store HTTP, no Live evidence > attempt12 scope: local soup restriction permits unrestricted drink composition [ 'неизвестный компонент' ]
+AssertionError: expected { …(4) } to match object { status: 'completed' }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "status": "completed",
++   "status": "stopped",
+  }
+
+ ❯ server/src/modules/agent/dialogue.test.ts:594:76
+    592|       { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'мор…
+    593|     ] });
+    594|     expect((await chat('два супа без лука и три морса, доставка')).jso…
+       |                                                                            ^
+    595|     expect((await state()).orders[0].snapshot.lines.map((line: any) =>…
+    596|     const { verifyProducts } = await import('../orders/policy.js');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  server/src/modules/agent/dialogue.test.ts > shopping dialogue against PostgreSQL 17; substituted model/store HTTP, no Live evidence > attempt12 scope: explicit whole-order exclusion also restricts drinks
+AssertionError: expected { …(4) } to match object { status: 'stopped', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "reason": "ingredient_excluded",
++   "reason": "quantity_required",
+    "status": "stopped",
+  }
+
+ ❯ server/src/modules/agent/dialogue.test.ts:610:97
+    608|       { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'мор…
+    609|     ] });
+    610|     expect((await chat('два супа и три морса, доставка. Во всём заказе…
+       |                                                                                                 ^
+    611|     expect(effects).toBe(0); expect(await rows('order_versions')).toEq…
+    612|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  server/src/modules/agent/dialogue.test.ts > shopping dialogue against PostgreSQL 17; substituted model/store HTTP, no Live evidence > attempt12 scope: unattached exclusion needs clarification before preparing
+AssertionError: expected { …(3) } to match object { status: 'stopped', …(1) }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "reason": "composition_ambiguous",
+-   "status": "stopped",
++   "status": "completed",
+  }
+
+ ❯ server/src/modules/agent/dialogue.test.ts:618:77
+    616|       { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'мор…
+    617|     ] } : {});
+    618|     expect((await chat('два супа и три морса, без лука, доставка')).js…
+       |                                                                             ^
+    619|     expect(journal).toEqual([]); expect(effects).toBe(0);
+    620|     expect((await state()).conversation.messages.at(-1).text).toMatch(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  server/src/modules/agent/dialogue.test.ts > shopping dialogue against PostgreSQL 17; substituted model/store HTTP, no Live evidence > attempt12 scope: reload and short fulfillment answer preserve local exclusion through order consent
+AssertionError: expected { …(4) } to match object { status: 'completed' }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "status": "completed",
++   "status": "stopped",
+  }
+
+ ❯ server/src/modules/agent/dialogue.test.ts:630:45
+    628|     expect((await chat('два супа без лука и три морса')).json()).toMat…
+    629|     await state(); expect(journal).toEqual([]); expect(effects).toBe(0…
+    630|     expect((await chat('доставка')).json()).toMatchObject({ status: 'c…
+       |                                             ^
+    631|     expect((await state()).orders[0].snapshot).toMatchObject({ fulfill…
+    632|     catalogue[2].ingredients = ['лук'];
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 2 passed | 64 skipped (72)
+   Start at  06:26:27
+   Duration  10.19s (tests 85%, import 8%, transform 7%)
+

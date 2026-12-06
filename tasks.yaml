@@ -1,0 +1,871 @@
+version: 1
+project_id: ukassa
+shared_files:
+- SPEC.md
+- contracts/**
+- requirements.yaml
+- DECISIONS.md
+- package.json
+- package-lock.json
+- tsconfig.json
+- .npmrc
+- server/package.json
+- server/tsconfig.json
+- server/src/app.ts
+- server/src/config.ts
+- server/src/contracts/**
+- web/package.json
+- web/tsconfig.json
+- web/vite.config.ts
+- web/src/main.tsx
+- web/src/client/**
+- dev/fixtures/package.json
+- dev/fixtures/tsconfig.json
+defaults:
+  check_env: {kind: host}
+  checks:
+  - {name: validate, cmd: sh scripts/checks/run.sh validate, timeout_s: 900}
+  - {name: component, cmd: sh scripts/checks/run.sh component, timeout_s: 1200}
+  e2e: {name: e2e, cmd: docker compose -p ukassa-check --profile check run --build --rm e2e, timeout_s: 1800}
+tasks:
+- id: T01
+  title: 'S4: locked workspace, typed module seams and application scaffold'
+  context: &id001 {modules: [{id: architecture-patterns, version: 2}], skills: [{id: codebase-design, version: 1}]}
+  stage: S4
+  tier: T2
+  depends_on: []
+  owned_files:
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - .npmrc
+  - .gitignore
+  - server/**
+  - web/**
+  - dev/fixtures/package.json
+  - dev/fixtures/tsconfig.json
+  - compose.yaml
+  - dev/checks/**
+  - scripts/checks/**
+  acceptance_criteria:
+  - Locked npm workspaces server/web/dev/fixtures install and build in containers; Node24/Fastify/React/Vite/MCP/PG/Redis/Argon2id/schema/canonical-JSON/test
+    tooling have compatible pinned versions.
+  - Generated contract types and typed module ports register app/config/health/UI seams; consumers implement owned modules
+    without editing shared manifests, lockfile or app.ts.
+  - Unavailable capabilities fail explicitly; scaffold/schema/error/startup checks pass. No tests/e2e is created.
+  - Ordered SQL migration and co-located server/web test discovery work without later registry edits; generated contracts/client
+    are shared.
+  - Root validate/component/build scripts and log-redaction/config seams exist; client bundle has no secrets. T01 owns shared
+    dependency changes; later changes require a separate Conductor assignment.
+  - Before defaults checks run, scripts/checks/run.sh validate|component and minimal Compose checks/dev/checks harness work
+    with pinned tool images; T02 extends them sequentially.
+  estimate_min: 120
+  context_refs:
+  - SPEC.md#Basis
+  - SPEC.md#Architecture
+  - SPEC.md#Contracts
+  - SPEC.md#Verification
+  - contracts/README.md
+  - contracts/browser-api.yaml
+  - contracts/store-tools.schema.json
+  - contracts/integration-plan.schema.json
+  - contracts/state.md
+  - contracts/deployment.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T02
+  title: 'S4: scaffold every image, Helm artifact and reproducible Compose interface'
+  context: *id001
+  stage: S4
+  tier: T2
+  depends_on: [T01]
+  owned_files:
+  - Dockerfile
+  - .dockerignore
+  - dev/fixtures/Dockerfile
+  - compose.yaml
+  - dev/proxy/**
+  - dev/checks/**
+  - charts/ukassa/**
+  - deploy/**
+  - scripts/checks/**
+  - scripts/render-deploy.sh
+  - docs/operations.md
+  acceptance_criteria:
+  - Scaffold Dockerfile builds server/UI with npm ci into one non-root 8080 runtime with migrate command; dev/fixtures/Dockerfile
+    provides four test roles. Neither embeds secrets; no third Dockerfile is needed.
+  - Compose declares app/migrations/PG17/Redis7.4/A+B/model/payment-MCP/Caddy/checks/e2e with health/completion dependencies,
+    synthetic seed, isolated ukassa-check network/volumes and trusted local-CA HTTPS origin https://app.ukassa.test:8443.
+  - Chart/values/schema/templates scaffold app Deployment/Service/Ingress/ConfigMap, migration initContainer, PG StatefulSet/PVC/Service
+    and Redis Deployment/Service; config, modes, Secret refs, external DB/Redis, retention, ports/probes/resources/storage
+    are documented.
+  - deploy/images.yaml, chart-generated deploy/base and demo overlay, scripts/render-deploy.sh and names/keys-only deploy/secrets.yaml
+    exist; every Dockerfile/image/manifest has T22/T23 S5 checks, without secret data/stringData/values.
+  - Inventory distinguishes immutable upstream refs from app/fixtures context/Dockerfile/local source-revision refs with pending
+    release digests. Renderer accepts release refs; final build/push/digests/manifests belong to pipeline build, deployment
+    to deploy.
+  - App8080/Service80→8080/HTTPS443, internal PG5432/Redis6379, retained PG10Gi PVC, deployment.md probe/resource defaults
+    and advisory-locked migrations are configured; schema rejects unsupported modes.
+  - Container check dispatch validate|component runs on Docker/Compose-only hosts; scaffold checks pass and discover added
+    module tests; packaging dispatch is prepared for T22.
+  - Pinned Playwright runner waits for health/TLS/CA and fails for missing tests/e2e, empty suite or lockfile; it mounts future
+    integration tests. This task neither writes nor runs that suite.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Architecture
+  - SPEC.md#Packaging
+  - SPEC.md#Verification
+  - SPEC.md#Configuration
+  - contracts/deployment.md
+  - contracts/README.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T03
+  title: 'S5: prove the real payment MCP contract and bind the provider adapter'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T02]
+  owned_files: [server/src/modules/payment-provider/**, scripts/payment-probe/**, docs/contracts/payment-observed.md, docs/evidence/payment/**]
+  acceptance_criteria:
+  - Probe and bundle ingestion support operator-run redacted artifact/attachment or an authorized network runner with explicit
+    test profile and scoped secret injection/file mount. Missing access is identified; Kubernetes Secret access is not assumed.
+  - Before checkout, actual test MCP tools/list and tools/call create_payment evidence passes provenance/completeness checks.
+    SHA-256 manifest records time/source/probe/SDK/transport/profile and correlated schema/input/result/traces; redaction
+    preserves IDs/keys/Money/status without secrets/cookies/sensitive URLs. Direct API/stubs do not qualify.
+  - Observed repeat/lost-response traces prove correlation, idempotency, transport retry boundaries and recovery without a
+    second effect; changed args under one key fail before network. Authenticated status, refund discovery, callback verification
+    and separate payment expiry are verified.
+  - payment-observed.md maps actual tools/fields to capabilities/create/reconcile/refunds/verifyNotification; direct-API metadata/headers/signatures
+    are never assumed. Fake/mismatched notifications yield no verified snapshot.
+  - Adapter validates IDs/Money/currency/correlation/HTTPS payment URL, redacts secrets and permits only proven safe retries.
+    Unknown/incomplete-list checks never infer failed_to_create.
+  - Missing bundle/runner/access or insufficient guarantees leave T03 open and T16 blocked with the specific missing artifact
+    or necessary MCP change. Independent sessions/integration/orders/UI/outbox/fixtures/packaging/T24 continue, without a
+    new approval gate or alternate payment path.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Financial invariants
+  - SPEC.md#Limits and evidence gaps
+  - SPEC.md#Contracts
+  - contracts/payment-mcp.md
+  - contracts/state.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T04
+  title: 'S5: durable SQL schema, exact money and financial constraints'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T02]
+  owned_files: [server/src/platform/persistence/**, server/src/domain/**, server/db/migrations/**]
+  acceptance_criteria:
+  - Migrations create every state.md table group, separate current/paid version IDs and composite version/intent/attempt→logical-order
+    ownership links. Session/dialogue cleanup cannot cascade into finances/jobs.
+  - Exact decimal→BIGINT minor/string JSON conversion rejects unknown/mixed currency, precision and overflow; external IDs
+    stay unchanged and line/total arithmetic is checked.
+  - PG enforces partial unique payment_attempts(logical_order_id) for created/pending/unknown/succeeded across versions/replicas,
+    retained after refund; provider/refund/event IDs and scoped operation keys/fingerprints are unique.
+  - Shared guards lock logical order then attempt/children; durable intents/revision/fencing and SKIP LOCKED leases have typed
+    ports. Network stays outside SQL locks; state enums are separate and migrations wait for DB under advisory lock.
+  - Real PG connections verify clean/upgrade/repeat migrations, concurrent A/B barrier inserts, independent orders, cross-order
+    FK denial, intent fencing, refund cap, atomic rollback of success+paid_version+outbox and non-cascade cleanup.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Architecture
+  - SPEC.md#Financial invariants
+  - SPEC.md#Configuration
+  - contracts/state.md
+  - contracts/store-tools.schema.json
+  - contracts/README.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T05
+  title: 'S5: guest/operator sessions, ownership, Origin and fail-closed limits'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T04]
+  owned_files: [server/src/modules/sessions/**, server/src/modules/operator/**, server/src/platform/security/**]
+  acceptance_criteria:
+  - Session creation and separate local operator login issue distinct __Host- Secure/HttpOnly/SameSite=Lax cookies. Argon2id
+    hash comes from Secret; distributed login limits apply; guests/forged IDs cannot gain operator rights; no SSO.
+  - Every cookie mutation, including session/login/MCP issuance, requires exact PUBLIC_ORIGIN; foreign/missing Origin and
+    forged forwarded headers fail. Credential values stay out of JSON/URLs/logs except the specified one-time MCP response.
+  - Owner/store checks cover conversation/result/cart/order/attempt/refund and MCP; separate hashed machine bearer cannot
+    outlive its guest session or select another principal.
+  - GET state restores active-owner history/cart/status; expired/new guests cannot read old IDs. Session86400s/dialogue30d
+    are independent; cleanup preserves finances/jobs, with financial retention0 and no automatic financial deletion.
+  - Redis rate/login limits fail closed across replicas; cache keys include store/integration/principal. Finance/reconcile/outbox
+    survive guest/Redis loss; two-principal/replica/expiry/Origin/cleanup checks pass.
+  - 'Issuance returns required one-time token/expires_at/scope: response token is readable, OperatorLogin.password stays writeOnly.
+    DB stores only hash; no token logs/re-read; expiry/revoke of credential or session including logout removes access.'
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Security
+  - SPEC.md#Configuration
+  - SPEC.md#Architecture
+  - contracts/browser-api.yaml
+  - contracts/state.md
+  - contracts/ui-agent.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T06
+  title: 'S5: strict declarative plan validation and experiment audit'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T01]
+  owned_files: [server/src/modules/plan/**, docs/evidence/experiment/**]
+  acceptance_criteria:
+  - Audit experiment commit fa0422e3278e9a02dc1fe5ec4b44b4127f707c52 DSL/executor/tests/dependencies/export provenance; record
+    unavailable material and limitations, never historical Python/in-memory/Live-inconclusive results as current pass.
+  - Schema and semantic validation reject unknown OpenAPI routes/methods/fields/types/output, duplicate steps, forward/cyclic
+    refs, excessive expression/depth/bytes/time/steps and executable code before HTTP.
+  - Every mutating step requires a valid binding to original operation_key; absent/false bindings, unsupported purpose and
+    unknown fields yield field/step diagnostics before effects.
+  - Source-byte OpenAPI/docs checksums and RFC8785 plan digest reproduce; capabilities match operation dependencies. Bad route/type/ref/cycle/binding/limit
+    cases produce zero HTTP effects.
+  - deliver_event EventOperation requires payment output→BusinessAck and refund_output→RefundAck; semantic checks validate
+    event/result/typed outcome/reservation/reason mappings and state.md combinations. Undemonstrable mapping suspends dependent
+    action; incomplete fixture output fails before HTTP.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Contracts
+  - SPEC.md#Security
+  - SPEC.md#Limits and evidence gaps
+  - contracts/integration-plan.schema.json
+  - contracts/integration.md
+  - contracts/store-tools.schema.json
+  - requirements.yaml
+  - DECISIONS.md
+  - contracts/state.md
+- id: T07
+  title: 'S5: configurable model client and durable execution budgets'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T05]
+  owned_files: [server/src/modules/model/**, docs/evidence/model/**]
+  acceptance_criteria:
+  - Configurable OpenAI-compatible endpoint/model/Secret ref supports deepseek-chat structured output/tool calling; secrets/cookies
+    never enter model messages.
+  - Server enforces ui-agent.md input/context/steps/time/session token/cost defaults with PG budget reservations across replicas,
+    configured tariff and fail-closed Redis rate limit.
+  - Cancellation/limits stop new tool effects with a reason while durable intents remain recoverable; tool failure never becomes
+    claimed success.
+  - Production adapter passes offline HTTP/component structured-output/tool/limit/error checks. Reproducible synthetic Live
+    generation/dialogue scenarios name endpoint/profile and expected traces; absent operator runner/evidence leaves mandatory
+    Live results not_verified without blocking adapter code completion.
+  estimate_min: 120
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Configuration
+  - SPEC.md#Security
+  - SPEC.md#Verification
+  - contracts/ui-agent.md
+  - contracts/integration.md
+  - contracts/state.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T08
+  title: 'S5: bounded HTTP execution and durable multi-step idempotency'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T05, T06]
+  owned_files: [server/src/modules/executor/**]
+  acceptance_criteria:
+  - Only validated OpenAPI bindings execute against configured allowlists with server-injected auth; model cannot choose URL/Auth/Cookie/Host.
+    Source/docs/$ref and destination DNS/IP/redirect/size/time bounds apply.
+  - Metadata/private-address/URL-substitution/DNS-rebinding/redirect attacks produce zero forbidden effects or auth leakage;
+    internal destinations need explicit operator permission.
+  - PG stores intent/fingerprint and step results around effects; every mutation binds original key. Identical replay returns
+    saved result; changed arguments conflict before network.
+  - B calculate_estimate→allocate_estimate passes estimate key and original idempotency on both POSTs. Lost reply/crash recovers
+    only through proven store replay; exact Money/IDs/output validation passes.
+  - Shared orders policy supplies guarded intent/version/revision/fence; stale responses cannot apply. Browser/agent/MCP cannot
+    bypass it; conflicting reprepare of reserve A fails before HTTP, verified by stale-intent/no-effect checks.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Security
+  - SPEC.md#Contracts
+  - SPEC.md#Financial invariants
+  - contracts/integration.md
+  - contracts/integration-plan.schema.json
+  - contracts/store-mcp.md
+  - contracts/state.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T09
+  title: 'S5: model-generated candidates, protected reports, exact activation and capability drift'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T07, T08]
+  owned_files: [server/src/modules/integration/**, docs/evidence/integration/**]
+  acceptance_criteria:
+  - Operator-only sources/generate/edit/report/reject/activate routes enforce session and mutation Origin. Production model
+    generates data DSL from distinct A/B OpenAPI/docs; static plans are not fallback. Offline protocol checks inspect synthetic
+    requests/results.
+  - Generate/edit creates candidate with checksum/API version/canonical digest and field/route/step/warning/unsupported report;
+    active version remains unchanged.
+  - Transactional activation requires exact version ID/OpenAPI hash/plan digest and current validation/source revision. Stale/mismatched
+    tuples fail; reject preserves active; old orders retain integration refs.
+  - Source/response drift suspends affected capability and transitive dependencies only; checkout-only fault preserves search/chat.
+    New activation requires revalidation and explicit confirmation.
+  - Guest/stale/reject/drift component checks pass; reproducible Live A/B generation/edit/reject/activation scenarios record
+    traces/tuples. Live remains mandatory not_verified without operator runner/bundle; adapter code completion does not require
+    presumed Secret access.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Security
+  - SPEC.md#Contracts
+  - SPEC.md#Verification
+  - contracts/integration.md
+  - contracts/browser-api.yaml
+  - contracts/integration-plan.schema.json
+  - requirements.yaml
+  - DECISIONS.md
+- id: T10
+  title: 'S5: five normalized store tools over standard authenticated HTTP MCP'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T09]
+  owned_files: [server/src/modules/store/**, server/src/modules/mcp/**]
+  acceptance_criteria:
+  - Standard HTTP MCP SDK /mcp negotiates initialize/list/call for exactly search_products/get_product/prepare_order/get_order/cancel_order
+    with typed results/isError, verified by standard bearer-authenticated client.
+  - Search query/limit/supported filters/cursor yields expiring owner/store/integration result_id; detail has current variants/ingredients/characteristics.
+    Foreign IDs fail; selected snapshot persists separately without catalogue import.
+  - Prepare carries local ID/key/items/variants/quantity/fulfillment/TTL and returns store-confirmed immutable lines/total/currency/external
+    ID/reserve/expiry. Get_order returns current composition/Money/reserve/store version; unpaid cancel requires released
+    ack.
+  - HTTP traces show single prepare A and calculate/allocate B with estimate key and original key on both POSTs. Identical
+    replay creates no reserve, changed args conflict; cancel/event repeat has one stock effect. Internal event/history actions
+    are not buyer tools.
+  - Unknown ingredients cannot be inferred from names; exact Money/external IDs survive. Malformed/unknown-currency response
+    suspends affected capability; schema/protocol/component checks pass.
+  - Owner-bound GET result/history endpoints validate result TTL/product membership/flag/capability/dates/currency and return
+    structured data; no sixth buyer MCP tool is added.
+  - Issuance→standard HTTP MCP initialize/list/call→credential/session expiry/revoke passes in owner/store scope; cookie cannot
+    replace bearer. Required response token/expires_at/scope is readable; password writeOnly, hash-only persistence and no
+    token logs hold.
+  - PrepareOutput local_order_id equals logical_order_id and version_id belongs to it; browser/agent/MCP use shared orders
+    guard, initially unavailable until implemented. Missing local ID never bypasses an existing barrier by creating a new
+    purchase.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Contracts
+  - SPEC.md#Security
+  - SPEC.md#Architecture
+  - contracts/store-mcp.md
+  - contracts/store-tools.schema.json
+  - contracts/browser-api.yaml
+  - contracts/state.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T11
+  title: 'S5: operator login, candidate review, activation and payment review UI'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T09]
+  owned_files: [web/src/operator/**]
+  acceptance_criteria:
+  - Separate operator login/session UI uses protected APIs; guest cannot obtain operator rights or reports/config controls.
+  - Integrator configures allowlisted sources, generates/reviews mappings/warnings/unsupported health, edits/rejects and explicitly
+    activates exact version/hash/digest.
+  - Stale/conflict/reject retain correct active view; checkout-only suspension preserves healthy capabilities; API errors
+    reveal no credentials.
+  - Paid requires_review cases are visible to staff without automatic refund action; no SSO/unsupported-mode selectors. Login/tuple/reject/error/review
+    component checks pass.
+  estimate_min: 120
+  context_refs:
+  - SPEC.md#Product
+  - SPEC.md#Security
+  - SPEC.md#Contracts
+  - contracts/browser-api.yaml
+  - contracts/integration.md
+  - contracts/ui-agent.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T12
+  title: 'S5: verified carts, immutable order versions, consent and reserve guards'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T10]
+  owned_files: [server/src/modules/orders/**]
+  acceptance_criteria:
+  - Owner cart/chat edits prepare with stable key and requested fulfillment; PG snapshot has logical/immutable version IDs,
+    lines/quantity/prices/currency/total/external order/reserve/integration ref. Browser returns separate current/paid snapshots;
+    cards use saved data.
+  - 'Current-request policy passes both ui-agent.md fixtures: verified mushroom-free pizza/2 kvass/pickup/≤120000 RUB minor;
+    celery-free 2 soups/3 mors/delivery/≤180000 including delivery. Unknown ingredients, overbudget, inactive plan or invalid
+    reserve deny checkout with reason.'
+  - Owner confirm/decline binds current version separately; buy only prepares and ambiguity clarifies. Edit creates version
+    and invalidates consent; old button conflicts and decline never pays.
+  - Revalidation checks owner/current consent/get_order composition/Money/store version/reserve expiry. Price/composition
+    change before/after consent or expiry requires reprepare/new consent; requested TTL7200 and payment expiry remain separate.
+  - Order/reserve transitions/cancellation follow state.md; unknown cannot release reserve. Component budget/composition/version/stale/decline/drift/ownership
+    checks run without live checkout.
+  - CartItem persists selected_snapshot_id/name/quantity/unit_price for reload, never as checkout freshness proof. Store total
+    includes fulfillment; line sum alone cannot invent breakdown/charges.
+  - Edit/reprepare/confirm share logical-order guard/lock order. B consent preserves attempt A/key/Money/paid version/barrier;
+    guarded durable intent blocks begin until relevant mutation completes. Reprepare reserve A under created/pending/unknown/succeeded
+    fails before HTTP; late replies validate intent/version/revision/fence. B/current at A/unknown and no-HTTP conflicts pass
+    component checks.
+  - Versions share logical order; new independent purchase requires explicit intent and separate consent, never automatic
+    barrier bypass. Current/consent edits cannot regress paid state or alter paid snapshot/reserve A.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Product
+  - SPEC.md#Financial invariants
+  - SPEC.md#Configuration
+  - contracts/state.md
+  - contracts/browser-api.yaml
+  - contracts/store-mcp.md
+  - contracts/ui-agent.md
+  - requirements.yaml
+  - DECISIONS.md
+  - contracts/store-tools.schema.json
+- id: T13
+  title: 'S5: bounded shopping dialogue with grounded tool outcomes'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T12]
+  owned_files: [server/src/modules/agent/**]
+  acceptance_criteria:
+  - Chat persists owner messages/conversation and uses normalized results/IDs with server policy; model receives no secrets/cookies
+    or authority over rights/Money/financial state.
+  - Extract current-request products/composition/quantities/budget/fulfillment and clarify only missing mandatory conditions.
+    Both ui-agent.md fixtures pass without inherited pizza/kvass/pickup defaults; unknown composition/no basket/overbudget
+    explain refusal without payment.
+  - Buy only prepares; separate unambiguous consent resolves current card through orders. Ambiguous/stale/decline cannot pay;
+    success requires successful tool outcome.
+  - Server input/context/steps/time/tokens/cost/rate limits stop new effects with reason; failure/injection/limit/budget checks
+    pass. Configured production model has a prepared Live dialogue scenario; absent runner/bundle leaves Live not_verified
+    rather than blocking adapter code or claiming fixture Live pass.
+  - Messages persist server-generated product_view from normalized product schemas; reload restores display snapshots without
+    parsing model HTML/JSON or new store effects.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Product
+  - SPEC.md#Configuration
+  - SPEC.md#Security
+  - contracts/ui-agent.md
+  - contracts/browser-api.yaml
+  - contracts/store-mcp.md
+  - contracts/state.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T14
+  title: 'S5: responsive widget, conditional product views and server-owned checkout states'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T13]
+  owned_files: [web/src/widget/**]
+  acceptance_criteria:
+  - Light responsive CSS-variable theme includes accent/bg/border/text/status/radius; header «Ассистент»/ЮKassa local logo/cart/checkout
+    disables empty actions. Narrow layout and internal card/comparison scrolling have no overflow.
+  - Bottom composer grows to three lines then scrolls; cart quantity edits use chat and closing restores same dialogue/history/scroll.
+  - Cards show Money/link and available description/image/discount with image placeholder; comparison needs comparable characteristics,
+    graph needs enabled flag and verified dated history/currency. With/without data and flag-off component cases pass.
+  - Saved version card provides confirm/decline; stale/ambiguous/changed version cannot pay. Validated «Оплатить в ЮKassa» link appears
+    after server consent; reopening never creates payment.
+  - Waiting/success/canceled/unknown use distinct text/icons and ui-agent.md exact messages; review/refund Money/status display.
+    Reload/polling is authoritative; redirect only refreshes and unsafe external text/URLs/media never execute.
+  - Unverified checkout shows explicit unavailable reason, never simulated payment; component/contract checks run here, browser
+    e2e belongs to integration.
+  - Current B and paid A display separately. Only fulfilled+committed shows order success; cannot_fulfill+released/expired+reason
+    shows succeeded/delivered/requires_review and staff need; outage remains paid_pending_business. These outcomes and late
+    A/current B pass component checks.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Product
+  - SPEC.md#Contracts
+  - SPEC.md#Verification
+  - contracts/ui-agent.md
+  - contracts/browser-api.yaml
+  - contracts/store-tools.schema.json
+  - requirements.yaml
+  - DECISIONS.md
+- id: T15
+  title: 'S5: durable outbox, fenced leases and idempotent store acknowledgment'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T12]
+  owned_files: [server/src/modules/outbox/**]
+  acceptance_criteria:
+  - PG outbox persists stable event_id/immutable payload/hash, separate delivery status, attempts/next_at/lease/ack; replica
+    workers claim with SKIP LOCKED and network outside SQL.
+  - Expired processing recovers; stale-fence ack fails. Bounded backoff/jitter preserves unfinished jobs; chat/session/Redis
+    loss cannot stop delivery.
+  - BusinessEvent uses equal logical/local IDs and paid version/external order/payment/refund IDs/Money/provider time when
+    available; retry keeps event/payload/reserve A at current B. Lost reply never doubles business effects.
+  - 'Valid processed/already_processed proves delivery only. Apply state.md typed outcome table atomically with lease fencing:
+    fulfilled+committed→delivered/paid_confirmed without new stock decrement; cannot_fulfill+released|expired+reason→terminal
+    delivered/requires_review preserving succeeded/paid version; outage/lost ack/no decision→needs_retry/paid_pending_business.
+    Malformed/foreign ack proves no fulfillment; RefundAck only delivers refund.'
+  - Real PG/HTTP checks cover claim crash/fenced ack/retry/dedup/atomic enqueue and every state.md outcome on A/B, including
+    both refusal reserves, already_processed, outage/lost/contradictory/foreign ack. DB/event/reserve/stock counters agree;
+    outbox implementation is independent of payment prerequisite.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Financial invariants
+  - SPEC.md#Architecture
+  - SPEC.md#Verification
+  - contracts/state.md
+  - contracts/store-mcp.md
+  - contracts/payment-mcp.md
+  - requirements.yaml
+  - DECISIONS.md
+  - contracts/store-tools.schema.json
+  - contracts/integration-plan.schema.json
+  - contracts/integration.md
+- id: T16
+  title: 'S5: consent-gated MCP payment creation and verified atomic settlement'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T03, T15]
+  owned_files: [server/src/modules/payments/**]
+  acceptance_criteria:
+  - Checkout implementation begins only after sufficient real T03 evidence. Owner/current consent/get_order composition/Money/store
+    version/active reserve are rechecked; stale/expired state requires new card/consent.
+  - After get_order outside SQL, logical-order lock rechecks owner/current consent/version membership/fingerprint/Money/reserve/barrier/intent
+    and commits attempt/logical ID/immutable version/key/correlation before MCP. PG barrier spans versions/tabs/replicas/restart;
+    same-version replay reuses state/link, B at barrier A conflicts without create, refund preserves barrier.
+  - Production create_payment follows verified T03 mapping and separate consent with exact saved Money; persist provider ID/correlation/validated
+    HTTPS URL. Lost response/crash→unknown+durable job, only proven safe retries, never timeout→failed_to_create. Offline
+    protocol checks observe consent→guard→persist→MCP ordering.
+  - Actual notification verification/authenticated read rejects fake callbacks and mismatched ID/correlation/Money/currency/status;
+    frontend/redirect/model/user cannot establish succeeded.
+  - Settlement locks logical order then attempt and atomically writes verified succeeded/paid=A/paid_pending_business/outbox(A)
+    despite current B/store outage. Shared guards/fencing bind late replies; retry requires proven canceled/failed_to_create
+    and full revalidation, never new-ID bypass. PG race/rollback/unknown/mismatch checks pass. Product Live R24 remains separate
+    after mandatory early Q1.
+  - A lost reply→edit/confirm B→begin denied→late success A preserves current B/paid A/snapshot+reserve+outbox A with one
+    provider effect. Conflicting reserve-A reprepare fails before HTTP; begin/edit/settlement/tab/replica races cannot bypass
+    constraint.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Financial invariants
+  - SPEC.md#Security
+  - SPEC.md#Limits and evidence gaps
+  - contracts/payment-mcp.md
+  - contracts/state.md
+  - contracts/browser-api.yaml
+  - requirements.yaml
+  - DECISIONS.md
+- id: T17
+  title: 'S5: payment reconciliation, safe cancellation and late-paid review'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T16]
+  owned_files: [server/src/modules/reconciliation/**]
+  acceptance_criteria:
+  - Durable jobs reconcile created/pending/unknown/missed callbacks through authenticated provider correlation without another
+    create. Incomplete listing or equal amount never proves outcome.
+  - Session/tab/Redis loss leaves reconciliation running; replica claim/lease/retry/backoff recover after crash without losing
+    unresolved jobs.
+  - Cancel first reconciles unknown; only verified unpaid result plus store cancel ack releases reserve. UI cannot claim unverified
+    cancellation; new attempt requires terminal proof and revalidation.
+  - 'Late success uses settlement guard and attempt version A, preserving current B/paid A/event+reserve A. Reconcile paid
+    version using state.md typed outcomes: fulfilled/committed confirms; terminal refusal preserves succeeded/delivered/paid
+    A and staff review without refund; outage retries, malformed ack never confirms, terminal refusal never loops.'
+  - Component crash-before/after-send, unknown recovery, cancel/expiry/lease races, A unknown→confirm B→begin denied→late
+    A and parallel settlement checks prove one provider effect/current B/paid A/event+reserve A, all typed outcomes and no
+    false unpaid status.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Financial invariants
+  - SPEC.md#Product
+  - SPEC.md#Verification
+  - contracts/payment-mcp.md
+  - contracts/state.md
+  - contracts/browser-api.yaml
+  - contracts/ui-agent.md
+  - requirements.yaml
+  - DECISIONS.md
+  - contracts/store-tools.schema.json
+  - contracts/store-mcp.md
+  - contracts/integration.md
+- id: T18
+  title: 'S5: external refunds, deduplication, sum guards and refund events'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T17]
+  owned_files: [server/src/modules/refunds/**]
+  acceptance_criteria:
+  - Verified provider notifications/scans discover external full/partial refunds including missed callbacks; persist unchanged
+    refund/payment/order IDs, Money/status/time.
+  - Separate pending/succeeded/canceled and unique refund IDs/payment lock deduplicate concurrent updates; successful sum≤capture
+    transactionally, excluding pending/canceled.
+  - Validate currency/correlation/ownership and atomically save success+stable immutable refund event; worker reuses event_id.
+    Store owns partial-refund stock changes.
+  - Owner API shows current amount/status and denies foreign refund IDs; no buyer refund-create tool/endpoint. Component duplicate/concurrent-cap/missed-callback/store-outage
+    checks use verified provider mapping. Prepared Live external full/partial/refund reconciliation scenarios stay mandatory
+    not_verified without access; code completion follows closed Q1.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Financial invariants
+  - SPEC.md#Product
+  - SPEC.md#Verification
+  - contracts/payment-mcp.md
+  - contracts/state.md
+  - contracts/store-mcp.md
+  - contracts/browser-api.yaml
+  - requirements.yaml
+  - DECISIONS.md
+- id: T19
+  title: 'S5: deterministic A/B, model and payment fault fixtures'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T02]
+  owned_files: [dev/fixtures/src/**, dev/fixtures/data/**, dev/fixtures/openapi/**]
+  acceptance_criteria:
+  - One synthetic fixture image runs store-a/store-b/model/payment-MCP with health/seed/reset/time/fault APIs; distinct A/B
+    OpenAPI/docs specify operation IDs, idempotency and fields.
+  - A one-step prepare and B calculate→allocate POSTs transmit estimate key/original idempotency on both; identical replay
+    has no new effect, changed args conflict, cancel/event dedup agrees with ack/stock counters.
+  - Both ui-agent.md fixtures change products/quantities/budget/fulfillment; include known/unknown/mushroom ingredients, overbudget,
+    media/characteristics/history present+absent and flag-off cases.
+  - Faults control price before/after consent, reserve expiry, lost provider reply after effect, missed/forged callbacks and
+    full/partial/duplicate refunds. A/B OpenAPI/mappings cover all typed BusinessAck outcomes, already_processed/outage/lost/contradictory
+    ack and separate RefundAck; durable event/reserve/stock counters distinguish delivery/fulfillment and one effect.
+  - Model/payment stubs are explicitly synthetic internal profiles, never asserted real MCP schema/evidence. Fixture contract
+    checks pass; T22/T23 build/run/health every role.
+  - Deterministic barriers reproduce A lost reply→edit/confirm B→begin denied→late A, reserve-A reprepare and tab/replica
+    races. Journals expose logical/version/event/reserve IDs and provider/stock effect counters without claiming Live proof.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Architecture
+  - SPEC.md#Verification
+  - SPEC.md#Product
+  - contracts/store-mcp.md
+  - contracts/store-tools.schema.json
+  - contracts/integration.md
+  - contracts/payment-mcp.md
+  - contracts/ui-agent.md
+  - contracts/deployment.md
+  - requirements.yaml
+  - DECISIONS.md
+  - contracts/integration-plan.schema.json
+- id: T20
+  title: 'S5: health, safe stdout correlation and graceful worker lifecycle'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T15]
+  owned_files: [server/src/platform/runtime/**]
+  acceptance_criteria:
+  - App8080 live probe checks process; ready checks only PG/schema/local modules/Redis limiter. DB/Redis outage removes readiness
+    without liveness cascade or model/store/payment calls.
+  - Structured stdout correlates request/order/attempt/event/integration version across HTTP/MCP/reconcile/outbox while redacting
+    secrets/cookies/tokens/session identifiers/dialogues; protected operator report stays separate.
+  - SIGTERM stops new requests/claims and drains within configured grace; remaining intents/leases recover with fencing, without
+    in-memory financial authority.
+  - Dependency failure/recovery, shutdown-during-claim and log-canary component checks pass. No separate Loki install; collection/search
+    evidence requires existing target Loki.
+  estimate_min: 120
+  context_refs:
+  - SPEC.md#Security
+  - SPEC.md#Packaging
+  - SPEC.md#Verification
+  - contracts/deployment.md
+  - contracts/state.md
+  - contracts/README.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T21
+  title: 'S5: component-level failure matrix on real PostgreSQL and fixture HTTP/MCP'
+  context: *id001
+  stage: S5
+  tier: T1
+  depends_on: [T18, T19, T14, T20, T11]
+  owned_files: [tests/component/**, scripts/scenarios/**, docs/evidence/component/**]
+  acceptance_criteria:
+  - 'Pinned real-PG/HTTP/MCP component scenarios cover R17–R29: tabs/replicas, insert-before-I/O, lost response/unknown, price
+    before/after consent, stale/decline, reserve expiry, mismatched/forged callback, store outage/ack loss/lease fencing.
+    No browser tests/e2e here.'
+  - Process stops before/after effect and PG restarts on same Compose volume; Redis flush/outage preserves attempts/IDs/history
+    and cannot bypass limiter. Expired session/dialogue cleanup leaves financial workers running; cluster PVC execution is
+    later.
+  - A lost reply→edit/confirm B→begin denied→late A plus edit/reprepare/confirm/begin/settlement/tab/replica/restart/reconcile
+    races preserve current B/paid A/event+reserve A and PG barrier, provider effects=1. Reserve-A reprepare conflicts before
+    HTTP; external/missed/duplicate/concurrent refunds satisfy sum≤capture.
+  - Issuance→standard HTTP MCP initialize/list/call→credential/session expiry/revoke verifies readable required token/expiry/scope,
+    hash-only/no logs/re-read and writeOnly password. Five tools, A/B original keys/chaining, foreign IDs/Origin/forwarded/operator
+    denial, reload and conditional widget authority pass.
+  - Scenarios document reproducible commands/reset and redacted fixture evidence in Compose checks, separately from mandatory
+    Live model/ЮKassa/public HTTPS; no tests/e2e is created/run.
+  - 'A/B DB/HTTP/stock counters verify every state.md outcome: fulfilled+committed confirms without second stock effect; cannot_fulfill+released|expired+reason
+    terminates delivered/requires_review preserving succeeded/paid version; already_processed deduplicates; outage/lost ack
+    retries; malformed/foreign ack never confirms. RefundAck cannot commit purchase reserve.'
+  - Both ui-agent.md requests traverse agent/store/orders and change products/quantities/budget/fulfillment; unknown ingredients/current
+    overbudget deny payment. Fixture/component evidence never claims Live proof.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Verification
+  - SPEC.md#Financial invariants
+  - SPEC.md#Security
+  - contracts/state.md
+  - contracts/payment-mcp.md
+  - contracts/store-mcp.md
+  - contracts/browser-api.yaml
+  - contracts/ui-agent.md
+  - requirements.yaml
+  - DECISIONS.md
+  - contracts/store-tools.schema.json
+  - contracts/integration-plan.schema.json
+  - contracts/integration.md
+- id: T22
+  title: 'S5: implement and validate independent packaging, inventories and check services'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T19, T20]
+  owned_files:
+  - Dockerfile
+  - .dockerignore
+  - dev/fixtures/Dockerfile
+  - compose.yaml
+  - dev/proxy/**
+  - dev/checks/**
+  - charts/ukassa/**
+  - deploy/**
+  - scripts/checks/**
+  - scripts/render-deploy.sh
+  - docs/operations.md
+  acceptance_criteria:
+  - 'Complete every T02 artifact: both Dockerfiles build/run; app UI/API/MCP/migrate is non-root8080, all four fixture roles
+    healthy and images/client contain no secrets. Packaging remains independent of payment prerequisite, with unavailable
+    capabilities explicit.'
+  - Clean Compose config/build/up waits for migrations/health/CA; synthetic volumes are isolated and Node/browser TLS verified.
+    Missing tests/lockfile/empty suite fails; integration owns actual e2e.
+  - Complete chart config/Secret/mode/image/port/probe/resource/internal+external DB/Redis schema/templates with advisory
+    migration init and retained PG10Gi PVC. Helm lint/template pass A/B and all DB/Redis combinations; invalid mode diagnostics
+    name field/allowed value.
+  - Image inventory covers every FROM/image and immutable Node/PG/Redis/Caddy/Playwright/tool ref; app/fixtures have context/Dockerfile/local
+    source-revision ref and pending release digest. Locally build every buildable image and run each role/runtime image. Names/keys-only
+    Secret inventory matches all refs without values.
+  - Chart-generated base/demo pass kustomize/strict Kubernetes schema and zero-diff double render; host/TLS/PUBLIC_ORIGIN/resources/storage/test
+    MCP profile agree; no fixtures in production. sh scripts/checks/run.sh packaging runs these checks and exits zero.
+  - Operations document Docker/Compose, install/upgrade/secrets/retention/recovery/external DB+Redis and disposable-only cleanup.
+    T23 repeats after features; pipeline build owns final build/push/registry digests/derivatives, deploy owns rollout; no
+    manual operator publication or local-ref-as-release claim.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Packaging
+  - SPEC.md#Verification
+  - SPEC.md#Configuration
+  - contracts/deployment.md
+  - contracts/state.md
+  - contracts/README.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T23
+  title: 'S5: verify final source locally and validate deployment derivatives'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T22, T21]
+  owned_files:
+  - Dockerfile
+  - .dockerignore
+  - dev/fixtures/Dockerfile
+  - compose.yaml
+  - dev/proxy/**
+  - dev/checks/**
+  - charts/ukassa/**
+  - deploy/**
+  - scripts/checks/**
+  - scripts/render-deploy.sh
+  - docs/operations.md
+  - docs/evidence/packaging/**
+  acceptance_criteria:
+  - After all features, clean-build both Dockerfiles and run UI/API/MCP/migrations/every fixture role; record final-revision
+    UID/ports/graceful lifecycle/no-secret checks.
+  - Final inventory/Compose/chart/base/demo agree on app/fixture context/Dockerfile/local source-revision refs and pending
+    release digest; A/B share one chart/local image. All FROM/images use inventoried immutable upstream refs; no latest/fictitious
+    digest/config-ID-as-release.
+  - Verify renderer release-ref inputs and documented handoff to pipeline final build/push/real OCI digests/manifests and
+    deploy. Published images, manual operator publication, rollout and public HTTPS are later obligations, not T23 code-completion
+    ACs.
+  - Repeat Helm lint/template internal/external DB+Redis and invalid modes, base/demo kustomize/strict schema/zero-drift double
+    render and Secret names/keys/no-values audit on final artifacts; sh scripts/checks/run.sh packaging exits zero.
+  - Values/docs/schema agree on retained PG PVC/external workload omission, app8080/Service80/HTTPS443, internal PG5432/Redis6379
+    and configurable probes/resources/advisory migration init. Clean Compose health/trusted TLS/missing-tests failure pass.
+  - Packaging evidence records commands/tool versions/source/local refs/results and pending build/deploy/Live observations.
+    No push/bootstrap/tests/e2e here; integration later records actual e2e exit code.
+  estimate_min: 150
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Packaging
+  - SPEC.md#Verification
+  - SPEC.md#Limits and evidence gaps
+  - contracts/deployment.md
+  - contracts/state.md
+  - contracts/payment-mcp.md
+  - requirements.yaml
+  - DECISIONS.md
+- id: T24
+  title: 'S5: prepare live acceptance scenarios and report available local evidence'
+  context: *id001
+  stage: S5
+  tier: T2
+  depends_on: [T22, T11, T14]
+  owned_files: [docs/evidence/release.md, docs/evidence/live/**, docs/evidence/recovery/**]
+  acceptance_criteria:
+  - Release matrix covers R01–R36 and six groups with scenario/command, owner/stage, environment, source/local ref, plan tuple,
+    redacted artifacts and pass/fail/blocked/not_verified. Registry digest comes later from build; prepared scenarios/absent
+    runs/historical documents never count as runtime pass.
+  - Executable live/recovery instructions specify commands/preconditions/inputs/observations for later Helm install/upgrade/smoke
+    A/B on one chart/digest, same PVC, concurrent migrations, probes and retention. Code completion does not require publication/rollout;
+    build and deploy own those blocks.
+  - Public HTTPS guest scenario verifies TLS/Secure/HttpOnly/SameSite, foreign/missing Origin/forged forwarded denial and
+    operator separation beyond readiness. Expected artifacts are named; local CA does not establish public pass before deployment.
+  - Live generation/dialogue A/B, activation tuples, standard MCP initialize/list/call and both B keys have reproducible scenarios.
+    Both buyer fixtures change all four request parameters. Actual consent-gated MCP create verifies IDs/correlation/Money/status/paid
+    version; store trace separately proves delivery/typed fulfillment or refusal. Operator bundle/runner supplies access;
+    fixture/Live/payment evidence stays distinct.
+  - Recovery scenarios cover process/same-PVC/Redis restart, provider/store lost replies, unknown/cancel/late review, full/partial
+    refunds/missed callbacks, A unknown→B confirmed→begin denied→late A/current B/paid A and pre-HTTP reserve-A reprepare
+    denial. A/B outcome/DB/effect-counter checks distinguish refusal/outage/malformed ack. Aggregate available T20/T22/UI
+    evidence; leave missing T21/T23/Live results explicit. Integration owns tests/e2e.
+  - Prepare stdout redaction/correlation and existing-Loki collection/search scenario; absent Loki makes collection inapplicable,
+    stdout still checked. List missing access/cluster/experiment/contract and exact evidence needed, without new approval
+    gates. R04 still blocks checkout; independent T24 never closes Q1.
+  - Verify complete matrix, resolvable available-artifact links and reproducible late instructions. Missing credentials/registry/cluster/HTTPS
+    cannot block this preparation; mandatory later observations remain not_verified until executed.
+  estimate_min: 180
+  context_refs:
+  - SPEC.md#Delivery boundaries
+  - SPEC.md#Verification
+  - SPEC.md#Product
+  - SPEC.md#Limits and evidence gaps
+  - contracts/deployment.md
+  - contracts/payment-mcp.md
+  - contracts/integration.md
+  - contracts/state.md
+  - contracts/ui-agent.md
+  - requirements.yaml
+  - DECISIONS.md
+  - contracts/store-tools.schema.json
+  - contracts/browser-api.yaml

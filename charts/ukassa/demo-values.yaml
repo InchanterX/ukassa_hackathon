@@ -1,0 +1,30 @@
+# Demo inputs are rendered by scripts/render-deploy.sh IMAGE demo.
+# Replace this reserved host and provide matching operator-managed DNS/TLS before deploy.
+image: ukassa-app:source-88bcb99
+host: app.demo.ukassa.test
+publicOrigin: https://app.demo.ukassa.test
+tlsSecret: ukassa-tls
+store:
+  url: https://store.demo.ukassa.test
+  openapiUrl: https://store.demo.ukassa.test/openapi.json
+  docsUrl: https://store.demo.ukassa.test/docs
+  allowlist: [https://store.demo.ukassa.test]
+payment:
+  profile: test
+  url: https://payment-mcp.demo.ukassa.test/mcp
+postgres:
+  storage: 10Gi
+  storageClass: ''
+resources:
+  app:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {cpu: '1', memory: 1Gi}
+  migration:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+  postgres:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {cpu: '1', memory: 1Gi}
+  redis:
+    requests: {cpu: 100m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}

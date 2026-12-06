@@ -1,0 +1,59 @@
+
+  // Prepared desired-behavior regressions. Run in a disposable copy using the
+  // existing production dialogue harness; the scope fix is currently BLOCKED.
+  it.each([{ ingredients: ['лук'] }, { ingredients: null }, { ingredients: ['неизвестный компонент'] }])('attempt12 scope: local soup restriction permits unrestricted drink composition $ingredients', async ({ ingredients }) => {
+    await setup();
+    catalogue[3].ingredients = ingredients;
+    responder = body => body.messages.at(-1).role === 'tool' ? completion() : call({ items: [
+      { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'морс', source: 'три морса', quantity: 3 },
+    ] });
+    expect((await chat('два супа без лука и три морса, доставка')).json()).toMatchObject({ status: 'completed' });
+    expect((await state()).orders[0].snapshot.lines.map((line: any) => [line.product_id, line.quantity])).toEqual([['soup', 2], ['mors', 3]]);
+    const { verifyProducts } = await import('../orders/policy.js');
+    for (const policy of [(await rows('orders_cart_bindings'))[0].policy, (await rows('orders_version_proofs'))[0].policy]) {
+      expect(policy.excluded_ingredients).toEqual([]);
+      // Check the persisted policy's behavior, without prescribing its new shape.
+      expect(() => verifyProducts(policy, [catalogue[2], catalogue[3]])).not.toThrow();
+      expect(() => verifyProducts(policy, [{ ...catalogue[2], ingredients: ['лук'] }, catalogue[3]])).toThrow('ingredient_excluded');
+    }
+    expect(effects).toBe(1); expect(await rows('consents')).toEqual([]); expect(await rows('payment_attempts')).toEqual([]);
+  });
+  it('attempt12 scope: explicit whole-order exclusion also restricts drinks', async () => {
+    await setup(); catalogue[3].ingredients = ['лук'];
+    responder = body => body.messages.at(-1).role === 'tool' ? completion() : call({ items: [
+      { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'морс', source: 'три морса', quantity: 3 },
+    ] });
+    expect((await chat('два супа и три морса, доставка. Во всём заказе исключить лук')).json()).toMatchObject({ status: 'stopped', reason: 'ingredient_excluded' });
+    expect(effects).toBe(0); expect(await rows('order_versions')).toEqual([]); expect(await rows('payment_attempts')).toEqual([]);
+  });
+  it('attempt12 scope: unattached exclusion needs clarification before preparing', async () => {
+    await setup();
+    responder = body => body.messages.at(-1).role === 'tool' ? completion() : call(body.tools[0].function.parameters.properties.items ? { items: [
+      { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'морс', source: 'три морса', quantity: 3 },
+    ] } : {});
+    expect((await chat('два супа и три морса, без лука, доставка')).json()).toMatchObject({ status: 'stopped', reason: 'composition_ambiguous' });
+    expect(journal).toEqual([]); expect(effects).toBe(0);
+    expect((await state()).conversation.messages.at(-1).text).toMatch(/Уточните|уточните/);
+    expect(await rows('order_versions')).toEqual([]); expect(await rows('payment_attempts')).toEqual([]);
+  });
+  it('attempt12 scope: reload and short fulfillment answer preserve local exclusion through order consent', async () => {
+    await setup(); catalogue[3].ingredients = null;
+    responder = body => body.messages.at(-1).role === 'tool' ? completion() : call(body.tools[0].function.parameters.properties.items ? { items: [
+      { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'морс', source: 'три морса', quantity: 3 },
+    ] } : {});
+    expect((await chat('два супа без лука и три морса')).json()).toMatchObject({ status: 'stopped', reason: 'fulfillment_required' });
+    await state(); expect(journal).toEqual([]); expect(effects).toBe(0);
+    expect((await chat('доставка')).json()).toMatchObject({ status: 'completed' });
+    expect((await state()).orders[0].snapshot).toMatchObject({ fulfillment: { method: 'delivery' }, lines: [{ product_id: 'soup', quantity: 2 }, { product_id: 'mors', quantity: 3 }] });
+    catalogue[2].ingredients = ['лук'];
+    expect((await chat('Подтверждаю')).json()).toMatchObject({ status: 'stopped', reason: 'ingredient_excluded' });
+    expect(effects).toBe(1); expect(await rows('consents')).toEqual([]); expect(await rows('payment_attempts')).toEqual([]);
+  });
+  it.each([{ ingredients: null }, { ingredients: ['неизвестный компонент'] }])('attempt12 scope: unknown restricted soup composition blocks prepare $ingredients', async ({ ingredients }) => {
+    await setup(); catalogue[2].ingredients = ingredients;
+    responder = body => body.messages.at(-1).role === 'tool' ? completion() : call({ items: [
+      { query: 'суп', source: 'два супа', quantity: 2 }, { query: 'морс', source: 'три морса', quantity: 3 },
+    ] });
+    expect((await chat('два супа без лука и три морса, доставка')).json()).toMatchObject({ status: 'stopped', reason: 'composition_unknown' });
+    expect(effects).toBe(0); expect(await rows('order_versions')).toEqual([]); expect(await rows('payment_attempts')).toEqual([]);
+  });

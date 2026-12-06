@@ -1,0 +1,11 @@
+# Upstream OCI index digests verified against Docker Hub/MCR on 2026-12-03.
+# Local source refs are development inputs; pipeline build owns release digests.
+images:
+  - {role: app, environment: production, sourceRevision: 88bcb99, context: ., dockerfile: Dockerfile, local: 'ukassa-app:source-88bcb99', releaseDigest: pending-build}
+  - {role: fixtures, environment: check, sourceRevision: 88bcb99, context: ., dockerfile: dev/fixtures/Dockerfile, local: 'ukassa-fixtures:source-88bcb99', releaseDigest: pending-build}
+  - {role: node-build-runtime-checks, environment: build-runtime-check, ref: 'node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7'}
+  - {role: postgres, environment: production-check, ref: 'postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94'}
+  - {role: redis, environment: production-check, ref: 'redis:7.4.5-alpine@sha256:bb186d083732f669da90be8b0f975a37812b15e913465bb14d845db72a4e3e08'}
+  - {role: proxy, environment: check, ref: 'caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d'}
+  - {role: e2e, environment: check, ref: 'mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd'}
+  - {role: renderer, environment: check, ref: 'alpine/helm:3.17.3@sha256:d899e6316789fec04ee95300a18e454b7942539cbb3d89bde3e0655d6ca2e895'}

@@ -1,0 +1,411 @@
+{
+  "schema_version": 1,
+  "openapi_sha256": "57083fb82933691d8955a350a128212335d18730990db0336cb3377001c9ca39",
+  "operations": {
+    "search_products": {
+      "steps": [
+        {
+          "id": "search",
+          "operation_id": "searchProducts",
+          "request": {}
+        }
+      ],
+      "output": {
+        "source": "object",
+        "fields": {
+          "result_id": {
+            "source": "literal",
+            "value": "synthetic-store-a-search"
+          },
+          "expires_at": {
+            "source": "literal",
+            "value": "2099-01-01T00:00:00Z"
+          },
+          "products": {
+            "source": "step",
+            "step_id": "search",
+            "path": "/products"
+          }
+        }
+      }
+    },
+    "get_product": {
+      "steps": [
+        {
+          "id": "detail",
+          "operation_id": "getProduct",
+          "request": {
+            "path": {
+              "id": {
+                "source": "input",
+                "path": "/product_id"
+              }
+            }
+          }
+        }
+      ],
+      "output": {
+        "source": "step",
+        "step_id": "detail",
+        "path": ""
+      }
+    },
+    "prepare_order": {
+      "steps": [
+        {
+          "id": "reserve",
+          "operation_id": "prepareOrder",
+          "request": {
+            "body": {
+              "source": "object",
+              "fields": {
+                "logical_order_id": {
+                  "source": "context",
+                  "name": "logical_order_id"
+                },
+                "version_id": {
+                  "source": "context",
+                  "name": "order_version_id"
+                },
+                "operation_key": {
+                  "source": "context",
+                  "name": "operation_key"
+                },
+                "items": {
+                  "source": "input",
+                  "path": "/items"
+                },
+                "fulfillment": {
+                  "source": "input",
+                  "path": "/fulfillment"
+                },
+                "requested_ttl_seconds": {
+                  "source": "context",
+                  "name": "requested_ttl_seconds"
+                }
+              }
+            }
+          },
+          "idempotency": {
+            "location": "header",
+            "field": "Idempotency-Key",
+            "value": {
+              "source": "context",
+              "name": "operation_key"
+            }
+          }
+        }
+      ],
+      "output": {
+        "source": "object",
+        "fields": {
+          "local_order_id": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/local_order_id"
+          },
+          "version_id": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/version_id"
+          },
+          "external_order_id": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/external_order_id"
+          },
+          "lines": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/lines"
+          },
+          "fulfillment": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/fulfillment"
+          },
+          "total": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/total"
+          },
+          "prepared_at": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/prepared_at"
+          },
+          "logical_order_id": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/logical_order_id"
+          },
+          "store_version": {
+            "source": "step",
+            "step_id": "reserve",
+            "path": "/store_version"
+          },
+          "integration_version_id": {
+            "source": "literal",
+            "value": "synthetic-store-a-v1"
+          },
+          "reservation": {
+            "source": "object",
+            "fields": {
+              "reservation_id": {
+                "source": "step",
+                "step_id": "reserve",
+                "path": "/reservation_id"
+              },
+              "status": {
+                "source": "step",
+                "step_id": "reserve",
+                "path": "/reservation_status"
+              },
+              "expires_at": {
+                "source": "step",
+                "step_id": "reserve",
+                "path": "/expires_at"
+              }
+            }
+          }
+        }
+      }
+    },
+    "get_order": {
+      "steps": [
+        {
+          "id": "order",
+          "operation_id": "getOrder",
+          "request": {
+            "path": {
+              "id": {
+                "source": "input",
+                "path": "/external_order_id"
+              }
+            }
+          }
+        }
+      ],
+      "output": {
+        "source": "object",
+        "fields": {
+          "external_order_id": {
+            "source": "step",
+            "step_id": "order",
+            "path": "/external_order_id"
+          },
+          "store_status": {
+            "source": "step",
+            "step_id": "order",
+            "path": "/store_status"
+          },
+          "lines": {
+            "source": "step",
+            "step_id": "order",
+            "path": "/lines"
+          },
+          "fulfillment": {
+            "source": "step",
+            "step_id": "order",
+            "path": "/fulfillment"
+          },
+          "total": {
+            "source": "step",
+            "step_id": "order",
+            "path": "/total"
+          },
+          "checked_at": {
+            "source": "step",
+            "step_id": "order",
+            "path": "/checked_at"
+          },
+          "store_version": {
+            "source": "step",
+            "step_id": "order",
+            "path": "/store_version"
+          },
+          "reservation": {
+            "source": "object",
+            "fields": {
+              "reservation_id": {
+                "source": "step",
+                "step_id": "order",
+                "path": "/reservation_id"
+              },
+              "status": {
+                "source": "step",
+                "step_id": "order",
+                "path": "/reservation_status"
+              },
+              "expires_at": {
+                "source": "step",
+                "step_id": "order",
+                "path": "/expires_at"
+              }
+            }
+          }
+        }
+      }
+    },
+    "cancel_order": {
+      "steps": [
+        {
+          "id": "cancel",
+          "operation_id": "cancelOrder",
+          "request": {
+            "body": {
+              "source": "object",
+              "fields": {
+                "external_order_id": {
+                  "source": "input",
+                  "path": "/external_order_id"
+                },
+                "reason": {
+                  "source": "input",
+                  "path": "/reason"
+                },
+                "operation_key": {
+                  "source": "context",
+                  "name": "operation_key"
+                }
+              }
+            }
+          },
+          "idempotency": {
+            "location": "header",
+            "field": "Idempotency-Key",
+            "value": {
+              "source": "context",
+              "name": "operation_key"
+            }
+          }
+        }
+      ],
+      "output": {
+        "source": "step",
+        "step_id": "cancel",
+        "path": ""
+      }
+    },
+    "deliver_event": {
+      "steps": [
+        {
+          "id": "event",
+          "operation_id": "deliverEvent",
+          "request": {
+            "body": {
+              "source": "input",
+              "path": ""
+            }
+          },
+          "idempotency": {
+            "location": "header",
+            "field": "Idempotency-Key",
+            "value": {
+              "source": "context",
+              "name": "operation_key"
+            }
+          }
+        }
+      ],
+      "output": {
+        "source": "object",
+        "fields": {
+          "event_id": {
+            "source": "step",
+            "step_id": "event",
+            "path": "/event_id"
+          },
+          "result": {
+            "source": "step",
+            "step_id": "event",
+            "path": "/result"
+          },
+          "fulfillment_outcome": {
+            "source": "step",
+            "step_id": "event",
+            "path": "/fulfillment_outcome"
+          },
+          "reservation_status": {
+            "source": "step",
+            "step_id": "event",
+            "path": "/reservation_status"
+          },
+          "reason": {
+            "source": "step",
+            "step_id": "event",
+            "path": "/reason"
+          }
+        }
+      },
+      "refund_output": {
+        "source": "object",
+        "fields": {
+          "event_id": {
+            "source": "step",
+            "step_id": "event",
+            "path": "/event_id"
+          },
+          "result": {
+            "source": "step",
+            "step_id": "event",
+            "path": "/result"
+          }
+        }
+      }
+    },
+    "price_history": {
+      "steps": [
+        {
+          "id": "history",
+          "operation_id": "productHistory",
+          "request": {
+            "path": {
+              "id": {
+                "source": "input",
+                "path": "/product_id"
+              }
+            }
+          }
+        }
+      ],
+      "output": {
+        "source": "step",
+        "step_id": "history",
+        "path": ""
+      }
+    }
+  },
+  "capabilities": {
+    "search_products": {
+      "enabled": true,
+      "depends_on": []
+    },
+    "get_product": {
+      "enabled": true,
+      "depends_on": []
+    },
+    "prepare_order": {
+      "enabled": true,
+      "depends_on": [
+        "get_product"
+      ]
+    },
+    "get_order": {
+      "enabled": true,
+      "depends_on": []
+    },
+    "cancel_order": {
+      "enabled": true,
+      "depends_on": []
+    },
+    "deliver_event": {
+      "enabled": true,
+      "depends_on": []
+    },
+    "price_history": {
+      "enabled": true,
+      "depends_on": []
+    }
+  }
+}

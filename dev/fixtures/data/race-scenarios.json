@@ -1,0 +1,51 @@
+{
+  "profile": "synthetic-internal-only",
+  "evidence": "Stimuli and expected consumer observations. Fixture tests verify barriers/effects; these scripts do not prove app PostgreSQL guards or Live MCP behavior.",
+  "scenarios": [
+    {
+      "id": "lost-A-edit-confirm-B-begin-denied-late-A",
+      "steps": [
+        {"actor":"consumer","action":"prepare and separately confirm A", "save":["logical_order_id","version_id=A","external_order_id","reservation_id"]},
+        {"actor":"payment-mcp","method":"POST","path":"/__fixtures/barriers","body":{"id":"late-A","path":"/payments","phase":"after_effect","hide_until_release":true}},
+        {"actor":"payment-mcp","method":"POST","path":"/__fixtures/faults","body":{"lost_reply":true,"missed_callback":true}},
+        {"actor":"consumer","action":"begin A; let client timeout/abort after fixture barrier reaches waiting; consumer persists unknown"},
+        {"actor":"consumer","action":"edit current request to fixture soup-delivery and separately confirm immutable B under same logical order"},
+        {"actor":"consumer","action":"begin B from another tab/replica", "expect":{"error":"state_conflict","provider_effects":1}},
+        {"actor":"payment-mcp","method":"POST","path":"/__fixtures/barriers/late-A/release","body":{}},
+        {"actor":"payment-mcp","method":"POST","path":"/__fixtures/faults","body":{}},
+        {"actor":"consumer","action":"reconcile original correlation via synthetic_get_payment; deliver paid A event"}
+      ],
+      "expected_consumer":{"current_version":"B","paid_version":"A","attempt_version":"A","outbox_version":"A","event_reserve":"reserve-A"},
+      "expected_fixture":{"provider":1,"stock":1,"fulfillment":1,"delivery":1}
+    },
+    {
+      "id":"reserve-A-reprepare-denied",
+      "precondition":"A payment attempt is created/pending/unknown/succeeded under the consumer logical-order guard",
+      "steps":[
+        {"actor":"store-a or store-b","action":"capture /__fixtures/state journal and reserve counter"},
+        {"actor":"consumer","action":"mutating reprepare A from another tab/replica", "expect":{"error":"state_conflict"}},
+        {"actor":"store-a or store-b","action":"compare /prepare or /calculate+/allocate received entries and reserve counter"}
+      ],
+      "expected":"No new prepare/calculate/allocate HTTP request, no replacement of reserve A, no new provider effect. A fixture version conflict is not proof of the required consumer denial before HTTP."
+    },
+    {
+      "id":"tabs-replicas-prepare-replay",
+      "steps":[
+        {"actor":"store-a","method":"POST","path":"/__fixtures/barriers","body":{"id":"tabs","path":"/prepare","phase":"before_effect"}},
+        {"actor":"two consumer replicas","action":"send identical original key+args concurrently; wait for barrier arrivals=2"},
+        {"actor":"store-a","method":"POST","path":"/__fixtures/barriers/tabs/release","body":{}}
+      ],
+      "expected_fixture":{"reserve":1,"identical_results":true},
+      "variant":"For B arm /allocate after both idempotent calculate replies. Changed args using the original key conflict; fresh key for same immutable version also conflicts."
+    },
+    {
+      "id":"reserve-and-settlement-race",
+      "steps":[
+        {"actor":"store-a or store-b","method":"POST","path":"/__fixtures/barriers","body":{"id":"settlement","path":"/events","phase":"before_effect"}},
+        {"actor":"consumer","action":"hold paid A event while racing edit/reprepare/confirm/begin/settlement through app replicas"},
+        {"actor":"store-a or store-b","method":"POST","path":"/__fixtures/barriers/settlement/release","body":{}}
+      ],
+      "expected":"Paid event and stock refer to A only. Consumer fencing/SQL assertions belong to consumer tests. Advance /__fixtures/time to expires_at to select terminal cannot_fulfill+expired instead of fulfilled+committed."
+    }
+  ]
+}

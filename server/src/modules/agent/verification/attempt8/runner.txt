@@ -1,0 +1,27 @@
+     1	#!/bin/sh
+     2	set -eu
+     3	case "${1:-}" in validate|component) ;; packaging) echo 'Packaging checks are reserved for T22; not yet implemented.' >&2; exit 2;; *) echo 'Usage: run.sh validate|component|packaging' >&2; exit 2;; esac
+     4	root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+     5	cd "$root"
+     6	# Streaming works with a remote Docker daemon; no host Node or bind mount required.
+     7	archive=$(mktemp)
+     8	trap 'rm -f "$archive"' EXIT HUP INT TERM
+     9	tar --exclude=.git --exclude=.orchestra --exclude=node_modules --exclude=dist --exclude='.env*' --exclude=HANDOFF.md -cf "$archive" .
+    10	docker compose -p ukassa-check --profile check run -T --rm --no-deps --entrypoint sh checks -c 'tar -xf - -C /workspace && exec sh dev/checks/entrypoint.sh "$1"' sh "$1" < "$archive"
+     1	#!/bin/sh
+     2	set -eu
+     3	npm ci
+     4	case "${1:-}" in
+     5	  validate|component) npm run "$1" ;;
+     6	  *) echo 'Usage: validate|component' >&2; exit 2 ;;
+     7	esac
+  checks:
+    cpus: 1
+    mem_limit: 1g
+    image: node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7
+    working_dir: /workspace
+    tmpfs: [/workspace:exec]
+    volumes:
+      - check_node_modules:/workspace/node_modules
+    environment: {CI: 'true'}
+    entrypoint: [sh, dev/checks/entrypoint.sh]

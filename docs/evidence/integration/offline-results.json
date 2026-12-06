@@ -1,0 +1,85 @@
+{
+  "task_id": "9580b11d-c30a-59b1-90f9-b5b057f7fced",
+  "owner": "T09 integration lifecycle",
+  "latest_continuation_evidence": "attempt-3-results.json",
+  "observed_date_utc": "2026-12-04",
+  "implementation_revision": "7e7cf65",
+  "evidence_and_runner_revision": "e08a561d28745cbfc81e53d04edf0fa6e2ffd6fe",
+  "environment": {
+    "runner_image": "node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7",
+    "database": "real PostgreSQL 17, isolated per-scenario schemas via executor testDatabase helper",
+    "external_model": "scripted synthetic protocol responses only",
+    "app_image_ref": null,
+    "published_image_digest": null,
+    "host_syntax_and_unconfigured_cli_runtime": "Node v22.23.5; behavioral runner tests executed on pinned Node 24"
+  },
+  "checks": [
+    {
+      "command": "sh scripts/checks/run.sh validate",
+      "status": "pass",
+      "exit_code": 0,
+      "scope": "Workspace contract generation, TypeScript checks, all workspace builds and schema compilation. Ran initially and again after production changes. Last added runner test separately typechecked below."
+    },
+    {
+      "command": "stream checkout into the configured checks service; npx vitest run server/src/modules/integration/integration.test.ts",
+      "status": "pass",
+      "exit_code": 0,
+      "tests": 17,
+      "scope": "Focused production model protocol, lifecycle/activation and PostgreSQL execution checks before final two-hop/checkout coverage expansion. Exact streaming invocation is documented in README.md."
+    },
+    {
+      "command": "sh scripts/checks/run.sh component",
+      "status": "pass",
+      "exit_code": 0,
+      "test_files": 25,
+      "tests": 651,
+      "integration_lifecycle_tests": 18,
+      "duration_seconds": 97.37,
+      "scope": "Complete archived workspace suite, including final malformed-checkout and two-hop dependency cases. The new runner.test.ts was written after this archive was taken; its two tests were run separately, not counted here."
+    },
+    {
+      "command": "stream checkout into the configured checks service; npx tsc -p server/tsconfig.json --noEmit && npx vitest run server/src/modules/integration/runner.test.ts",
+      "status": "pass",
+      "exit_code": 0,
+      "tests": 2,
+      "scope": "Final server TypeScript including all integration tests; exact operator runner copied into an isolated temporary directory and driven through scripted success/failure HTTP seams. Checks sanitized artifacts, tuples, no activation after model failure, and mandatory not_verified classification. Temporary synthetic traces cleaned in finally; no Live claim."
+    },
+    {
+      "command": "node --check docs/evidence/integration/live-runner.mjs",
+      "status": "pass",
+      "exit_code": 0
+    },
+    {
+      "command": "node docs/evidence/integration/live-runner.mjs (without an operator bundle)",
+      "status": "pass",
+      "exit_code": 2,
+      "scope": "Expected refusal, not a successful Live run",
+      "observed_output": {
+        "mandatory_live_status": "not_verified",
+        "reason": "operator_bundle_required"
+      }
+    },
+    {
+      "command": "git diff --check dc8fe2b HEAD",
+      "status": "pass",
+      "exit_code": 0,
+      "scope": "Self-check; no independent review or acceptance claimed"
+    }
+  ],
+  "observed_regressions_before_fixes": [
+    "A schema-invalid persisted candidate caused TypeError during subsequent source drift inspection.",
+    "Explicit execution of a never-activated version reached store HTTP and returned data.",
+    "The general model boundary removed a documented non-secret DSL headers mapping."
+  ],
+  "limitations": [
+    "Mandatory real model A/B generation, edit/reject/activation and associated model/store traces remain not_verified: no authorized operator bundle or runner was supplied.",
+    "The supplied Live runner records operator HTTP scenarios and tuples but deliberately retains not_verified until real model/store trace review.",
+    "Existing executor HTTP/MCP consumers remain mount-bound; dynamic lifecycle/health consumption and proactive refresh scheduling require their owning modules. Buyer chat rendered behavior is not established by these checks.",
+    "Docs changes conservatively affect all capabilities; operation-specific OpenAPI/schema and response drift use scoped transitive suspension.",
+    "The existing executor classifies non-2xx as upstream_invalid, which conservatively suspends that operation. Timeout/disconnection alone remains unknown.",
+    "Legacy versions without recorded activation history fail closed; install backfills only the current active version.",
+    "Docker emitted a pre-existing shared-volume label warning and Fastify emitted deprecation warnings. Neither prevented checks. No shared volume, config, dependency or forbidden file was changed."
+  ],
+  "mandatory_live_status": "not_verified",
+  "operator_instructions": "docs/evidence/integration/README.md"
+}

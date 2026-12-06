@@ -1,0 +1,11 @@
+Standard component; actual exit 0
+FAIL : 0 markers in complete log
+Failed Tests: 0 markers in complete log
+Failed Suites: 0 markers in complete log
+Unhandled Errors: 0 markers in complete log
+Unhandled Rejection: 0 markers in complete log
+Uncaught Exception: 0 markers in complete log
+ Test Files  37 passed (37)
+      Tests  921 passed (921)
+   Start at  06:27:21
+   Duration  224.32s (tests 95%, import 4%, transform 1%)

@@ -1,0 +1,5 @@
+HEAD at check launch: e69d576335a296628c9b86c8bad0bdc6d9e48bbb
+Tree: 0e95a314578fcd77d6d3911e1649bda42bd61a8b
+Worktree clean at launch; no tracked changes at metadata capture.
+Command: sh scripts/checks/run.sh component
+Current branch source; no fetch/merge/snapshot/override/filter/retry.

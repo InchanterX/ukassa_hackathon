@@ -1,0 +1,15 @@
+.operator { border-top: 1px solid #ccd5de; padding-top: .75rem; overflow-wrap: anywhere; }
+.operator section { border-top: 1px solid #ccd5de; margin-top: 1.5rem; padding-top: .5rem; }
+.operator label { display: block; font-weight: 600; margin: .8rem 0; }
+.operator fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.operator input:not([type=checkbox]), .operator textarea { box-sizing: border-box; display: block; width: 100%; max-width: 48rem; padding: .5rem; margin-top: .3rem; font: inherit; }
+.operator textarea { min-height: 4rem; }
+.operator textarea.operator-plan { min-height: 16rem; font-family: monospace; font-weight: normal; }
+.operator button { font: inherit; padding: .5rem .75rem; cursor: pointer; }
+.operator button:disabled { cursor: not-allowed; }
+.operator-check input { margin-right: .5rem; }
+.operator-actions, .operator-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.operator-bar { justify-content: space-between; }
+.operator li { margin: .5rem 0; }
+.operator dd { margin: .25rem 0 1rem; }
+.operator-error { color: #a32020; }

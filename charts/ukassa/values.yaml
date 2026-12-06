@@ -1,0 +1,84 @@
+# Local source reference; pipeline build supplies an OCI release digest via renderer.
+image: ukassa-app:source-88bcb99
+replicas: 1
+publicOrigin: https://app.ukassa.test
+host: app.ukassa.test
+tlsSecret: ukassa-tls
+ports:
+  app: 8080
+  service: 80
+  postgres: 5432
+  redis: 6379
+# Probe paths are local-only; never call store/model/payment from health endpoints.
+probes:
+  startup: {periodSeconds: 2, failureThreshold: 60, timeoutSeconds: 2}
+  readiness: {periodSeconds: 5, failureThreshold: 3, timeoutSeconds: 2}
+  liveness: {periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 2}
+store:
+  mode: openapi_autogenerate
+  url: https://store.example.test
+  openapiUrl: https://store.example.test/openapi.json
+  docsUrl: https://store.example.test/docs
+  allowlist: [https://store.example.test]
+  secret: ukassa-store # api-token
+widget:
+  embedding:
+    mode: same_origin
+model:
+  url: https://model.example.test
+  name: deepseek-chat
+  secret: ukassa-model # api-key
+payment:
+  url: https://payment-mcp.example.test/mcp
+  profile: test
+  secret: ukassa-yookassa # mcp-token
+operatorSecret: ukassa-operator # password-hash (Argon2id, supplied externally)
+postgres:
+  internal: true # false omits StatefulSet, Service and PVC; supply external host.
+  image: postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94
+  host: ukassa-postgresql
+  user: ukassa
+  database: ukassa
+  secret: ukassa-postgresql # password; encoded into URL at runtime
+  storage: 10Gi # Retain on StatefulSet deletion/scaling; not a backup.
+  storageClass: '' # empty uses cluster default
+redis:
+  internal: true # false omits Deployment/Service; supply external host.
+  image: redis:7.4.5-alpine@sha256:bb186d083732f669da90be8b0f975a37812b15e913465bb14d845db72a4e3e08
+  host: ukassa-redis
+  secret: ukassa-redis # password; CR/LF prohibited by Redis config syntax
+retention:
+  sessionSeconds: 86400
+  dialogueSeconds: 2592000
+  reservationSeconds: 7200
+  financialSeconds: 0 # automatic financial/job deletion disabled in first release
+  paymentSeconds: 0 # provider expiry remains independently verified
+limits:
+  inputCharacters: 8000
+  contextTokens: 32000
+  stepsPerTurn: 12
+  turnSeconds: 60
+  sessionTokens: 100000
+  sessionUsd: '1'
+  requestsPerMinute: 30
+  burst: 10
+tariff:
+  inputUsdPerMillion: '0' # configure actual provider tariff; zero means unconfigured
+  outputUsdPerMillion: '0'
+features:
+  storeEnabled: true
+  paymentsEnabled: true
+migrationWaitSeconds: 120
+resources:
+  app:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {cpu: '1', memory: 1Gi}
+  migration:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+  postgres:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {cpu: '1', memory: 1Gi}
+  redis:
+    requests: {cpu: 100m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}

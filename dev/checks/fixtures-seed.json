@@ -1,0 +1,11 @@
+{
+  "id": "ukassa-synthetic-v1",
+  "now": "2026-01-01T12:00:00.000Z",
+  "products": [
+    {"id":"pizza-vegetable","name":"Овощная пицца","ingredients":["тесто","томат","сыр","перец"],"price":{"minor":"80000","currency":"RUB"},"stock":10},
+    {"id":"kvass","name":"Квас","ingredients":["вода","солод"],"price":{"minor":"15000","currency":"RUB"},"stock":20},
+    {"id":"soup-vegetable","name":"Овощной суп","ingredients":["картофель","морковь","лук"],"price":{"minor":"35000","currency":"RUB"},"stock":20},
+    {"id":"mors","name":"Морс","ingredients":["вода","клюква"],"price":{"minor":"20000","currency":"RUB"},"stock":30}
+  ],
+  "fulfillment": {"pickup":{"minor":"0","currency":"RUB"},"delivery":{"minor":"20000","currency":"RUB"}}
+}

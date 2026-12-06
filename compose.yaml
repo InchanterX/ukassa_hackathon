@@ -1,0 +1,152 @@
+name: ukassa-check
+x-fixture: &fixture
+  image: ukassa-fixtures:source-88bcb99
+  build:
+    context: .
+    dockerfile: dev/fixtures/Dockerfile
+  cpus: 0.5
+  mem_limit: 256m
+  environment:
+    PORT: '8080'
+  healthcheck:
+    test: [CMD, node, -e, "fetch('http://localhost:8080/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+    interval: 5s
+    timeout: 2s
+    retries: 20
+services:
+  postgres:
+    cpus: 1
+    mem_limit: 1g
+    image: postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94
+    environment:
+      POSTGRES_DB: ukassa
+      POSTGRES_USER: ukassa
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U ukassa -d ukassa']
+      interval: 5s
+      timeout: 2s
+      retries: 20
+  redis:
+    cpus: 0.5
+    mem_limit: 256m
+    image: redis:7.4.5-alpine@sha256:bb186d083732f669da90be8b0f975a37812b15e913465bb14d845db72a4e3e08
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 2s
+      retries: 20
+  migrations:
+    cpus: 0.5
+    mem_limit: 256m
+    image: ukassa-app:source-88bcb99
+    build: {context: .}
+    environment:
+      DATABASE_URL: postgres://ukassa@postgres:5432/ukassa
+    command: [node, dev/checks/runtime-env.mjs, migrate]
+    depends_on:
+      postgres: {condition: service_healthy}
+  app:
+    cpus: 1
+    mem_limit: 1g
+    image: ukassa-app:source-88bcb99
+    build: {context: .}
+    environment:
+      DATABASE_URL: postgres://ukassa@postgres:5432/ukassa
+      REDIS_URL: redis://redis:6379
+      PUBLIC_ORIGIN: https://app.ukassa.test:8443
+      STORE_URL: http://store-a:8080
+      STORE_MODE: openapi_autogenerate
+      STORE_ALLOWLIST: '["http://store-a:8080","http://store-b:8080"]'
+      WIDGET_EMBEDDING_MODE: same_origin
+      MODEL_URL: http://model:8080
+      MODEL_NAME: deepseek-chat
+      PAYMENT_MCP_URL: http://payment-mcp:8080
+      PAYMENT_PROFILE: test
+      SESSION_TTL_SECONDS: '86400'
+      DIALOGUE_RETENTION_SECONDS: '2592000'
+      RESERVATION_TTL_SECONDS: '7200'
+      FINANCIAL_RETENTION_SECONDS: '0'
+      PAYMENT_RETENTION_SECONDS: '0'
+    depends_on:
+      migrations: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      store-a: {condition: service_healthy}
+      store-b: {condition: service_healthy}
+      model: {condition: service_healthy}
+      payment-mcp: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:8080/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 2s
+      retries: 20
+  store-a:
+    <<: *fixture
+    environment: {FIXTURE_SEED_PATH: /workspace/dev/checks/fixtures-seed.json, ROLE: store-a, PORT: '8080'}
+  store-b:
+    <<: *fixture
+    environment: {FIXTURE_SEED_PATH: /workspace/dev/checks/fixtures-seed.json, ROLE: store-b, PORT: '8080'}
+  model:
+    <<: *fixture
+    environment: {FIXTURE_SEED_PATH: /workspace/dev/checks/fixtures-seed.json, ROLE: model, PORT: '8080'}
+  payment-mcp:
+    <<: *fixture
+    environment: {FIXTURE_SEED_PATH: /workspace/dev/checks/fixtures-seed.json, ROLE: payment-mcp, PORT: '8080'}
+  proxy:
+    cpus: 0.25
+    mem_limit: 128m
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    ports: ['127.0.0.1:8443:8443']
+    entrypoint: [sh, -c, "caddy run --config /etc/caddy/Caddyfile & pid=$$!; while [ ! -s /data/caddy/pki/authorities/local/root.crt ]; do kill -0 $$pid || exit 1; sleep 1; done; cp /data/caddy/pki/authorities/local/root.crt /public-ca/root.crt; wait $$pid"]
+    volumes:
+      - ./dev/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - public_ca:/public-ca
+    networks:
+      default:
+        aliases: [app.ukassa.test]
+    depends_on:
+      app: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'curl --fail --silent --show-error --max-time 2 --cacert /public-ca/root.crt https://app.ukassa.test:8443/health/ready >/dev/null']
+      interval: 5s
+      timeout: 2s
+      retries: 20
+  checks:
+    cpus: 1
+    mem_limit: 1g
+    image: node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7
+    working_dir: /workspace
+    tmpfs: [/workspace:exec]
+    volumes:
+      - /workspace/node_modules
+    environment: {CI: 'true'}
+    entrypoint: [sh, dev/checks/entrypoint.sh]
+    profiles: [check]
+  e2e:
+    cpus: 2
+    mem_limit: 2g
+    image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - e2e_node_modules:/workspace/node_modules
+      - public_ca:/ca:ro
+    entrypoint: [sh, dev/checks/e2e-wrapper.sh]
+    profiles: [check]
+    depends_on:
+      proxy: {condition: service_healthy}
+      store-a: {condition: service_healthy}
+      store-b: {condition: service_healthy}
+      model: {condition: service_healthy}
+      payment-mcp: {condition: service_healthy}
+volumes:
+  postgres_data:
+  caddy_data:
+  public_ca:
+  e2e_node_modules:
+
+networks:
+  default:
+    name: ukassa-check

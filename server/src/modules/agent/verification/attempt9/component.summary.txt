@@ -1,0 +1,12 @@
+Command: sh scripts/checks/run.sh component
+Actual exit code: 0
+FAIL / Failed Tests: no section emitted
+Assertion / failure stack trace: none emitted
+Unhandled Errors: no section emitted
+Test Files: 37 passed (37)
+Tests: 921 passed (921)
+Start at: 22:59:01
+Duration: 230.81s (tests 96%, import 4%, transform 1%)
+Agent dialogue: 64 tests passed, including previous request/quantity/composition regressions.
+No code, test, assertion, timeout or shared-runner changes.
+Live: prepared / not_verified; substituted component dependencies are not Live evidence.

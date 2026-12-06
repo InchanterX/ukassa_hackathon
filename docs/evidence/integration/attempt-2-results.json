@@ -1,0 +1,123 @@
+{
+  "task_id": "9580b11d-c30a-59b1-90f9-b5b057f7fced",
+  "attempt": 2,
+  "observed_date_utc": "2026-12-04",
+  "baseline_revision": "55c7f7c",
+  "implementation_revision": "7349d7c",
+  "environment": {
+    "runner_image": "node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7",
+    "database": "Real PostgreSQL 17 with isolated scenario schemas",
+    "external_model": "Synthetic protocol substitute only; no real model access observed",
+    "focused_execution": "Checkout streamed into the configured checks service with locked dependencies from the official component wrapper; exact archive invocation is in README.md"
+  },
+  "supplied_earlier_component_failure": {
+    "observed_by": "Conductor feedback, not this continuation",
+    "failed_tests": 4,
+    "passed_tests": 649,
+    "failing_file": "dev/fixtures/src/runtime.test.ts",
+    "failure": "Five-second fixture test timeouts; all 18 lifecycle and 2 runner tests passed",
+    "root_cause": "not_verified; the failure did not reproduce on the untouched baseline",
+    "scope_action": "Fixture files and global check settings were not changed"
+  },
+  "behavior_changes": [
+    "Source drift comparison retains executable success status codes and their individual resolved schemas, including the executor's 2XX/default selection rules.",
+    "Checkout success status 200 changing to 201 with an unchanged schema suspends checkout before HTTP; pending activation tuples fail while healthy search/detail remain available.",
+    "Reassigning one status to an already-present schema is detected even if the aggregate schema set and status code set are unchanged."
+  ],
+  "checks": [
+    {
+      "command": "sh scripts/checks/run.sh component",
+      "revision": "55c7f7c",
+      "status": "pass",
+      "exit_code": 0,
+      "test_files": 26,
+      "tests": 653,
+      "started_at_utc": "2026-12-04T13:25:11Z",
+      "duration_seconds": 98.72,
+      "scope": "Unmodified baseline, including the four previously timed-out fixture cases; no timeout overrides"
+    },
+    {
+      "command": "npx vitest run server/src/modules/integration/integration.test.ts -t \"documented success status\"",
+      "status": "fail",
+      "exit_code": 1,
+      "expected_regression_failure": true,
+      "tests_failed": 1,
+      "tests_filtered_out": 18,
+      "started_at_utc": "2026-12-04T13:27:08Z",
+      "observed_assertion": "Expected prepare_order status suspended; received healthy",
+      "scope": "New PostgreSQL lifecycle regression run before the first fix; a behavioral failure, not setup failure"
+    },
+    {
+      "command": "npx vitest run server/src/modules/integration",
+      "status": "pass",
+      "exit_code": 0,
+      "tests": 21,
+      "started_at_utc": "2026-12-04T13:27:46Z",
+      "scope": "Owned lifecycle and operator-runner suites after the first fix"
+    },
+    {
+      "command": "sh scripts/checks/run.sh validate",
+      "revision": "41432a2",
+      "status": "pass",
+      "exit_code": 0,
+      "scope": "Workspace generation, TypeScript, builds and schema compilation after the first fix"
+    },
+    {
+      "command": "npx vitest run server/src/modules/integration/integration.test.ts -t \"status-to-schema\"",
+      "status": "fail",
+      "exit_code": 1,
+      "expected_regression_failure": true,
+      "tests_failed": 1,
+      "tests_filtered_out": 19,
+      "started_at_utc": "2026-12-04T13:29:30Z",
+      "observed_assertion": "Expected affected operations ['prepare_order']; received []",
+      "scope": "New direct source-comparison regression before the follow-up fix; switching 202 from schema A to existing schema B while 200/201 retain A/B"
+    },
+    {
+      "command": "npx vitest run server/src/modules/integration",
+      "revision": "7349d7c",
+      "status": "pass",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests": 22,
+      "integration_lifecycle_tests": 20,
+      "operator_runner_tests": 2,
+      "started_at_utc": "2026-12-04T13:30:00Z",
+      "duration_seconds": 13.63,
+      "scope": "Both new regressions and existing protected routes, synthetic model protocol, exact activation, reject, drift and runner evidence contracts"
+    },
+    {
+      "command": "sh scripts/checks/run.sh validate",
+      "revision": "7349d7c",
+      "status": "pass",
+      "exit_code": 0,
+      "scope": "Final workspace contract generation, all three TypeScript checks/builds and schema compilation after both drift fixes"
+    },
+    {
+      "command": "sh scripts/checks/run.sh component",
+      "revision": "7349d7c",
+      "status": "pass",
+      "exit_code": 0,
+      "test_files": 26,
+      "tests": 655,
+      "integration_lifecycle_tests": 20,
+      "operator_runner_tests": 2,
+      "fixture_runtime_tests": 23,
+      "started_at_utc": "2026-12-04T13:31:29Z",
+      "duration_seconds": 98.84,
+      "scope": "Final complete workspace suite after both fixes; all previously timed-out fixture cases passed without changing fixtures or timeouts"
+    }
+  ],
+  "mandatory_live_status": "not_verified",
+  "operator_instructions": "docs/evidence/integration/README.md",
+  "limitations": [
+    "No operator bundle or observed real model/store trace was supplied; Q12's authorized operator run is prepared but has not been executed.",
+    "The existing mount-bound executor/MCP consumers and proactive source polling remain outside task ownership. Tests establish integration.execute behavior, not rendered buyer chat or consumer wiring.",
+    "Fastify deprecation and pre-existing Docker shared-volume label warnings were observed; no shared configuration, dependencies, volumes or forbidden source files were changed.",
+    "Implementation self-check only; no independent review, deployment, Live success or acceptance claimed."
+  ],
+  "final_required_checks": {
+    "validate": "pass",
+    "component": "pass"
+  }
+}

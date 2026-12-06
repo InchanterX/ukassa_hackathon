@@ -1,0 +1,5 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ukassa-demo
+# Chart-generated variant, using charts/ukassa/demo-values.yaml; do not hand-edit.
+resources: [resources.yaml]

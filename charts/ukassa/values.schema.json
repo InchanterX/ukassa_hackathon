@@ -1,0 +1,675 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "image",
+    "replicas",
+    "publicOrigin",
+    "host",
+    "tlsSecret",
+    "ports",
+    "probes",
+    "store",
+    "widget",
+    "model",
+    "payment",
+    "operatorSecret",
+    "postgres",
+    "redis",
+    "retention",
+    "limits",
+    "tariff",
+    "features",
+    "migrationWaitSeconds",
+    "resources"
+  ],
+  "properties": {
+    "image": {
+      "type": "string",
+      "minLength": 1
+    },
+    "replicas": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "publicOrigin": {
+      "type": "string",
+      "pattern": "^https://[^ /?#]+$"
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$",
+      "maxLength": 253
+    },
+    "tlsSecret": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 253
+    },
+    "ports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "service",
+        "postgres",
+        "redis"
+      ],
+      "properties": {
+        "app": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "service": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "postgres": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "redis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
+    "probes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "startup",
+        "readiness",
+        "liveness"
+      ],
+      "properties": {
+        "startup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "periodSeconds",
+            "failureThreshold",
+            "timeoutSeconds"
+          ],
+          "properties": {
+            "periodSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "failureThreshold": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "readiness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "periodSeconds",
+            "failureThreshold",
+            "timeoutSeconds"
+          ],
+          "properties": {
+            "periodSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "failureThreshold": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "liveness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "periodSeconds",
+            "failureThreshold",
+            "timeoutSeconds"
+          ],
+          "properties": {
+            "periodSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "failureThreshold": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "url",
+        "openapiUrl",
+        "docsUrl",
+        "allowlist",
+        "secret"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "openapi_autogenerate"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^ /]+.*$"
+        },
+        "openapiUrl": {
+          "type": "string",
+          "pattern": "^https?://[^ /]+.*$"
+        },
+        "docsUrl": {
+          "type": "string",
+          "pattern": "^https?://[^ /]+.*$"
+        },
+        "allowlist": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^https?://[^ /]+.*$"
+          }
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 253
+        }
+      }
+    },
+    "widget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "embedding"
+      ],
+      "properties": {
+        "embedding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "same_origin"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "name",
+        "secret"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^ /]+.*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 253
+        }
+      }
+    },
+    "payment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "profile",
+        "secret"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^ /]+.*$"
+        },
+        "profile": {
+          "enum": [
+            "test"
+          ]
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 253
+        }
+      }
+    },
+    "operatorSecret": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 253
+    },
+    "postgres": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "internal",
+        "image",
+        "host",
+        "user",
+        "database",
+        "secret",
+        "storage",
+        "storageClass"
+      ],
+      "properties": {
+        "internal": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1
+        },
+        "database": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^?#\\r\\n]+$"
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 253
+        },
+        "storage": {
+          "type": "string",
+          "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+        },
+        "storageClass": {
+          "type": "string"
+        }
+      }
+    },
+    "redis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "internal",
+        "image",
+        "host",
+        "secret"
+      ],
+      "properties": {
+        "internal": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 253
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionSeconds",
+        "dialogueSeconds",
+        "reservationSeconds",
+        "financialSeconds",
+        "paymentSeconds"
+      ],
+      "properties": {
+        "sessionSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dialogueSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reservationSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "financialSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "paymentSeconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inputCharacters",
+        "contextTokens",
+        "stepsPerTurn",
+        "turnSeconds",
+        "sessionTokens",
+        "requestsPerMinute",
+        "burst",
+        "sessionUsd"
+      ],
+      "properties": {
+        "inputCharacters": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "contextTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stepsPerTurn": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "turnSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sessionTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "requestsPerMinute": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "burst": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sessionUsd": {
+          "type": "string",
+          "pattern": "^[0-9]+([.][0-9]+)?$"
+        }
+      }
+    },
+    "tariff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inputUsdPerMillion",
+        "outputUsdPerMillion"
+      ],
+      "properties": {
+        "inputUsdPerMillion": {
+          "type": "string",
+          "pattern": "^[0-9]+([.][0-9]+)?$"
+        },
+        "outputUsdPerMillion": {
+          "type": "string",
+          "pattern": "^[0-9]+([.][0-9]+)?$"
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "storeEnabled",
+        "paymentsEnabled"
+      ],
+      "properties": {
+        "storeEnabled": {
+          "type": "boolean"
+        },
+        "paymentsEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "migrationWaitSeconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "migration",
+        "postgres",
+        "redis"
+      ],
+      "properties": {
+        "app": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "requests",
+            "limits"
+          ],
+          "properties": {
+            "requests": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            }
+          }
+        },
+        "migration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "requests",
+            "limits"
+          ],
+          "properties": {
+            "requests": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            }
+          }
+        },
+        "postgres": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "requests",
+            "limits"
+          ],
+          "properties": {
+            "requests": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            }
+          }
+        },
+        "redis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "requests",
+            "limits"
+          ],
+          "properties": {
+            "requests": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+([.][0-9]+)?[a-zA-Z]*$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

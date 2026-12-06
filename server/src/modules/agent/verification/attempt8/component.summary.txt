@@ -1,0 +1,22 @@
+FAIL / Failed Tests: none emitted; component tests never started.
+
+Error / assertion / stack trace:
+npm error code ENOTEMPTY
+npm error syscall rmdir
+npm error path /workspace/node_modules/fastify/lib
+npm error errno -39
+npm error ENOTEMPTY: directory not empty, rmdir '/workspace/node_modules/fastify/lib'
+No assertion failure or stack trace emitted.
+
+Unhandled Errors: no section emitted; Vitest did not start.
+
+Final summary:
+Command: sh scripts/checks/run.sh component
+HEAD: e69d576335a296628c9b86c8bad0bdc6d9e48bbb
+Actual exit code: 217
+Start: 2026-12-04T22:03:17Z
+End: 2026-12-04T22:03:19Z
+Failed stage: npm ci, before component dispatch.
+Tests: not executed; no Vitest totals emitted.
+Confirmed: overlapping runners mounted ukassa-check_check_node_modules read/write.
+Historical behavioral failures: not evaluated, no cause or repair claimed.

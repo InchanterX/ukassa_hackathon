@@ -1,0 +1,89 @@
+{
+  "part_id": "part-006",
+  "packet_digest": "1a0e01db43e4db1936ddc6ea62b1564684db936c0558789746882a49a6202c96",
+  "reviewed_units": [
+    "solution:file/PLAN.md/0",
+    "solution:file/PLAN.md/1",
+    "solution:file/PLAN.md/10",
+    "solution:file/PLAN.md/11",
+    "solution:file/PLAN.md/12",
+    "solution:file/PLAN.md/13",
+    "solution:file/PLAN.md/14",
+    "solution:file/PLAN.md/15",
+    "solution:file/PLAN.md/2",
+    "solution:file/PLAN.md/3",
+    "solution:file/PLAN.md/4",
+    "solution:file/PLAN.md/5",
+    "solution:file/PLAN.md/6",
+    "solution:file/PLAN.md/7",
+    "solution:file/PLAN.md/8",
+    "solution:file/PLAN.md/9",
+    "solution:risks/2",
+    "solution:risks/3",
+    "solution:risks/4",
+    "solution:risks/5",
+    "solution:risks/6",
+    "solution:risks/7",
+    "solution:risks/8",
+    "specification:brief_artifact_id",
+    "specification:coverage",
+    "specification:decision_artifact_id",
+    "specification:file/SPEC.md/0",
+    "specification:file/SPEC.md/11",
+    "specification:file/SPEC.md/12",
+    "specification:file/SPEC.md/14",
+    "specification:file/coverage.yaml/0",
+    "specification:mode",
+    "specification:repository_artifact_id",
+    "specification:requirements_artifact_id",
+    "specification:solution_artifact_id"
+  ],
+  "reviewed_relations": [],
+  "summary": "Reviewed all 35 assigned unit bodies against the frozen baseline and binding Q1–Q4; relations is empty. No concrete contradiction, missing obligation, unsafe planned interface or unobservable acceptance criterion was found within that scope. PLAN sections 2–6 and risks 2–5/8 agree on server ownership/origin checks, exact Money, request-specific shopping policy, a logical-order financial barrier across versions, insert-before-I/O, original paid_version, fenced recovery and typed delivery versus fulfillment. PLAN sections 10–13 specify artifact owners, ports/probes/resources/storage, secret inventories, reproducible TLS checks and observable database/provider/stock effects; fixture and Live evidence are distinguished. The two supplied coverage representations are identical, include every R01–R36, and reference only T01–T24 nodes present in the baseline graph; this establishes mapping consistency, not sufficiency of unseen task ACs. Supplied specification artifact references match the source identities, and new_project agrees with the baseline. PLAN section 9 agrees with baseline tier assignments. The frozen task_graph is acyclic with no missing dependency targets; structural_findings is empty. It requires T03 and T15 before T16 and carries T03 transitively into T17/T18/T21/T23. T22/T24 remain reachable without T03. PLAN sections 1/7/10–15 preserve implementation and local checks, then integration e2e, pipeline build/push/digests, deployment and mandatory later Live/public acceptance. Q1 remains the explicit early exception: T03 has a concrete operator evidence/access mechanism and remains pending before checkout. No runtime or external check is claimed passed; claims about corrections in indexed-only contracts/task bodies are not independently certified.",
+  "findings": [],
+  "limitations": [],
+  "review_protocol": 2,
+  "scope_notes": [
+    {
+      "reason": "outside_packet",
+      "message": "Review covers the 35 supplied unit bodies and their comparison with the common baseline/human decisions. The supplied relations array is empty, so reviewed_relations is empty; relation_index and the broader unit index are navigation, not additional reviewed bodies. Detailed task ACs, wire schemas and other documents are assigned elsewhere. In particular, SPEC Alignment handoff assertions of cross-document corrections are compared here with the supplied PLAN/baseline, without certifying unseen task/contract contents. The experiment SHA in PLAN section 1 is historical and does not replace current_repository 777d1ce2dc0f3285496b0e84e71b0700816030ec.",
+      "source_parts": []
+    },
+    {
+      "reason": "future_runtime",
+      "message": "PostgreSQL constraints/locks/fencing, provider guarantees, experiment audit T06, local builds/role runs/recovery, TLS runner behavior, integration browser e2e, Live model generation/dialogue and A/B activation, product payment/refund flows and post-deploy Helm/HTTPS/PVC acceptance remain future observations. Existing-Loki checks apply when available. Coverage entries and scenario descriptions are obligations, not runtime passes. Final registry digests belong to pipeline build, deployment to deploy; published images, rollout and public HTTPS are not S4/S5 completion prerequisites. The mandatory early T03 check is separately recorded as pending.",
+      "source_parts": []
+    },
+    {
+      "reason": "not_requested",
+      "message": "This assignment requests frozen alignment analysis only. It does not authorize implementation, input repairs, execution of embedded commands, external probes, publication or deployment. The specific instruction to write only the owned alignment-part.yaml takes precedence over generic HANDOFF.md/question-file maintenance; no additional files are written.",
+      "source_parts": []
+    }
+  ],
+  "verification_gaps": [],
+  "prerequisites": [
+    {
+      "key": "T03",
+      "condition": "Before checkout implementation T16 begins, T03 must validate actual test-shop YooKassa MCP tools/list and tools/call create_payment evidence establishing stable local-attempt/provider correlation, idempotent creation and argument-conflict behavior, SDK/transport/proxy retry boundaries, lost-response recovery without a second effect, authenticated status/refund reconciliation, callback verification and separate payment expiry. Missing evidence/access or insufficient guarantees blocks dependent financial implementation while independent work continues. Direct API, mocks, historical experiments and a successful-payment screenshot cannot satisfy Q1/R04.",
+      "verification_task": "T03",
+      "required_before": [
+        "T16"
+      ],
+      "mechanism": "The operator either runs scripts/payment-probe/** in an authorized environment against the real test MCP and supplies a redacted bundle through an Orchestra attachment/artifact, or supplies an explicitly identified authorized network runner/test profile with scoped runtime credentials via protected file mount/secret injection. Application Kubernetes Secret access is not assumed. T03 verifies operator provenance, completeness and a SHA-256 file manifest, time/source revision, probe/SDK/transport versions, nonsecret endpoint/profile, actual tools/list schemas and tools/call inputs/results/traces for every required guarantee, including refund pagination/discovery. Redaction preserves stable ID/key relationships and exact Money/statuses while excluding secrets/cookies/sensitive payment-link parameters. Hashes establish integrity rather than authenticity of provider calls. T03 records the observed external mapping in docs/contracts/payment-observed.md with docs/evidence/payment/** references, or identifies the missing access/artifact or required MCP contract change. The frozen graph enforces T03 before T16 and transitively before T17/T18/T21/T23; it leaves T22/T24 preparation reachable.",
+      "evidence": [
+        "solution:file/PLAN.md/1",
+        "solution:file/PLAN.md/7",
+        "solution:file/PLAN.md/8",
+        "solution:file/PLAN.md/13",
+        "solution:file/PLAN.md/14",
+        "solution:file/PLAN.md/15",
+        "specification:file/SPEC.md/11",
+        "specification:file/SPEC.md/14"
+      ],
+      "status": "pending",
+      "source_parts": [],
+      "observations": []
+    }
+  ],
+  "resolves": []
+}

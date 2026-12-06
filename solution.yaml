@@ -1,0 +1,372 @@
+approach: >-
+  Создать самостоятельное Helm-приложение ukassa как TypeScript/Node.js 24 LTS
+  Fastify модульный монолит с React/Vite, одной production image для UI/API/MCP
+  на 8080, PostgreSQL 17 как источником истины и Redis 7.4 для кеша/лимитов.
+  Основание — frozen R01–R36 и обязательные Q1–Q4 sealed revision 5 от
+  2026-12-03T07:13:52.741585Z из DECISIONS.md. SPEC/contracts/tasks задают
+  планируемую реализацию. Логическая область S1 устанавливает
+  фактический контракт ЮKassa MCP настоящими tools/list и тестовым tools/call
+  create_payment до checkout; S2 создаёт основу, операторскую интеграцию и
+  нормализованный MCP; S3 реализует виджет, проверенные версии заказа/согласие,
+  платежи после R04, возвраты и восстановление; S4 упаковывает каждый образ,
+  chart/compose/base/demo и inventories; S5 проверяет локальные сборки/запуски,
+  packaging и доступные доказательства. В исполнительском DAG S1–S3 относятся
+  к S5 implementation, а S4 задаёт scaffold; дополнительных стадий нет.
+  Реальные MCP evidence/access оператор предоставляет явным bundle/runner
+  механизмом PLAN.md; их отсутствие или недостаточные гарантии блокируют
+  checkout, независимые работы продолжаются без direct API/mock замены.
+  Один chart и app image обслуживают A/B через разные Live-сгенерированные,
+  строго проверенные и явно активированные планы. Ассистент извлекает товары,
+  количества, бюджет и получение из текущего запроса; пицца/два кваса/pickup/
+  1200 RUB — конкретный fixture, дополнительный меняет все четыре параметра.
+  PostgreSQL владеет logical-order guard/unique constraint по всем версиям;
+  edit/reprepare/confirm/begin/settlement используют общий порядок locks и
+  durable intents/revision/fencing. Все сетевые эффекты вне SQL-транзакций,
+  попытка сохраняется до сети; verified success, paid_version исходной попытки
+  и durable outbox фиксируются атомарно, независимо от current_version.
+  Unknown сверяется без второго создания. Доставка processed/already_processed
+  отделена от исполнения: только fulfilled+committed даёт paid_confirmed;
+  cannot_fulfill+released/expired+reason даёт succeeded/delivered/requires_review.
+  defaults.e2e определён в PLAN.md как docker compose -p ukassa-check --profile
+  check run --build --rm e2e; строгая корневая схема этого файла содержит только
+  approach/components/risks. Отдельный integration-блок после реализации
+  пишет и запускает tests/e2e; build-блок окончательно собирает и публикует
+  images, фиксирует реальные registry digests и поставочные manifests;
+  deploy-блок выполняет deployment. Публичный HTTPS, Helm install/upgrade
+  и полная Live-приёмка обязательны после deployment, но не являются условием
+  завершения кода. Ранний реальный MCP probe по Q1 остаётся обязательным до
+  checkout. Logical-order guard, typed fulfillment outcome, доступность
+  response token, policy текущего запроса и порядок поставки закреплены
+  в SPEC/contracts и критериях tasks.yaml.
+
+components:
+  - >-
+    Основа server/src/app.ts, config.ts и modules/*; npm workspaces server/web/
+    dev/fixtures, единый package-lock.json и npm ci. Node.js 24 LTS, Fastify,
+    React/Vite, PostgreSQL 17, Redis 7.4; точные совместимые patch versions,
+    SDK packages и upstream image refs закрепить при реализации. Финальные
+    app/fixtures registry digests предоставляет штатный build-блок; до него
+    локальные source-revision tags используются только для проверок, не как
+    release digest. Нормативные wire/state контракты уже в contracts/; будущий
+    docs/contracts/payment-observed.md фиксирует фактический внешний mapping.
+  - >-
+    Sessions/chat/operator владеют сессиями, историей и авторизацией в PostgreSQL.
+    Гостевая и отдельная локальная операторская Secure/HttpOnly/SameSite=Lax
+    cookie, Argon2id password hash из Secret, rate limit login, без SSO.
+    Каждая cookie-мутация проверяет PUBLIC_ORIGIN; чужой/отсутствующий Origin
+    и пользовательские forwarded-заголовки не обходят защиту. Все result/cart/
+    order/attempt/refund IDs проверяются по владельцу; expired guest не получает
+    старые записи. MCP имеет отдельный ограниченный owner/store-bound bearer,
+    срок не дольше guest session. Same-origin выдача возвращает обязательные
+    одноразовые token/expires_at/scope; response token не writeOnly, request
+    OperatorLogin.password остаётся writeOnly. В БД только хеш, token не
+    логируется и повторно не читается. R09: выдача → стандартный HTTP MCP
+    initialize/list/call в owner/store scope → отказ после expiry либо отзыва
+    credential/сессии. Cookie не заменяет bearer; provider callback использует
+    отдельный контракт подлинности, устанавливаемый реальным Q1 probe.
+  - >-
+    Store integration: Live-генерация DSL по OpenAPI/docs, schema/type/route/
+    method/field/reference/mutation validation, ограниченный HTTP executor с
+    server auth и allowlist источников/адресов/DNS/redirect; metadata запрещены,
+    внутренние адреса только явно разрешённые. PostgreSQL хранит кандидатов,
+    checksum/API version/digest и capability health. Активация требует точных
+    version ID/OpenAPI hash/plan digest, reject сохраняет активную версию;
+    drift приостанавливает затронутые зависимости без отключения здорового поиска.
+    Планы не исполняют код. Каждый изменяющий шаг связывает исходный operation
+    key и fingerprint аргументов; повтор с иными аргументами отклоняется.
+  - >-
+    Стандартный HTTP MCP /mcp с tools/list/tools/call публикует search_products,
+    get_product, prepare_order, get_order, cancel_order. Backend проверяет
+    владельца и хранит временные результаты/выбранные снимки, без полного
+    каталога. A готовит одним вызовом, B calculate_estimate затем
+    allocate_estimate с передачей estimate key и исходной идемпотентностью
+    обоих POST; шаги/результаты сохранены для безопасного восстановления.
+    Финансовая доставка и чтение возвратов не покупательские инструменты.
+  - >-
+    Agent: configurable OpenAI-совместимый endpoint/deepseek-chat с tool calling
+    и structured output, отдельная Live-проверка генерации и диалога. Только
+    synthetic demo data, без секретов/cookie в модели. Серверные defaults:
+    8000 символов входа, 32000 context tokens, 12 шагов/60 секунд, 100000 tokens
+    и расчётный 1 USD на сессию по configured tariff, 30 запросов/минуту burst 10.
+    Session budget в PostgreSQL, rate limiter в Redis fail-closed; успех
+    сообщается после успешного инструмента, модель не задаёт деньги/права.
+  - >-
+    Cart/orders владеет logical_orders, неизменяемыми подтверждёнными магазином
+    версиями позиций/вариантов/количества/итога/валюты/получения/external ID/
+    reservation/integration version, current_version_id и отдельным
+    paid_version_id. Каждая версия связана неизменяемым logical_order_id;
+    согласие владельца относится к конкретной текущей версии. «Купи» только
+    prepare, decline не платит, stale/ambiguous confirmation отклоняется/уточняется. Перед платежом
+    get_order и повторная policy проверка суммы/состава/валюты/store version/
+    expires_at, изменения требуют нового prepare/согласия. Policy универсальна:
+    товары, количества, бюджет и поддерживаемое получение берутся из текущего
+    запроса и подтверждаются магазином; уточняются только обязательные условия.
+    Первый fixture: пицца без грибов по проверенному составу, два кваса,
+    pickup, итог ≤120000 копеек RUB. Второй: два овощных супа без сельдерея
+    по проверенному составу, три морса, delivery, итог с доставкой ≤180000
+    копеек RUB; все четыре параметра изменены, нет pizza/kvass/pickup default.
+    Неизвестный состав/превышение текущего бюджета не даёт оплаты. BIGINT minor
+    units, точное преобразование строк, явная валюта и неизменные external IDs.
+  - >-
+    Финансовый guard Orders/Payments: partial unique index на
+    payment_attempts(logical_order_id) для created/pending/unknown/succeeded
+    охватывает все версии/replicas. Attempt хранит logical_order_id и исходный
+    order_version_id; связь version/intent с logical order проверяется сервером
+    и БД. Succeeded сохраняет барьер, включая возврат. Edit/reprepare/confirm/
+    begin/settlement используют один lock logical order, затем attempt/дочерние
+    записи. Кандидат B/новое согласие не меняют сумму/key/attempt A и не снимают
+    барьер. Reprepare, меняющий/освобождающий резерв A при неопределённой либо
+    успешной оплате, получает state_conflict до изменяющего HTTP. Mutating
+    intent сохраняется под guard; begin запрещён до его завершения, если он
+    затрагивает проверяемую версию/резерв. Поздние ответы применяются только
+    к своему intent/version с проверкой revision/fencing. Новая самостоятельная
+    покупка требует нового logical order ID и отдельного согласия; сервер
+    не выделяет новый ID для обхода защиты.
+  - >-
+    Payments/refunds: после get_order вне SQL begin повторяет под logical-order
+    lock owner/current consent/fingerprint/Money/reserve/barrier/intent проверки,
+    сохраняет attempt/корреляцию/key/исходную версию до MCP create и commit до
+    сети. Settlement берёт тот же logical-order lock, затем lock attempt,
+    проверяет provider ID/correlation/Money/status и атомарно сохраняет
+    succeeded + paid_version_id=A + paid_pending_business + outbox(A), даже
+    если current_version_id=B. Только доказанный canceled/failed_to_create
+    и полная проверка текущей версии/согласия/резерва допускают новую попытку.
+    Timeout становится unknown, SDK/proxy/worker не повторяют create вне
+    доказанного контракта. Проверенные provider ID/correlation/amount/currency/
+    status определяют успех; redirect/frontend/model не подтверждают деньги.
+    Callback verification, status/refund reads и expiry устанавливаются в S1,
+    подпись/metadata из прямого API не предполагаются. Внешние refund IDs
+    дедуплицируются, сумма успешных возвратов под payment lock ≤ списанию.
+    Refund создаёт сотрудник вне ассистента, поздняя неисполняемая оплата
+    сохраняется как requires_review, отмена unknown ждёт сверки.
+  - >-
+    Durable outbox/reconciliation владеет доставкой в PostgreSQL. Succeeded,
+    paid_version и event исходной версии записываются атомарно. Payload содержит
+    стабильный event_id, тип, logical/local и external order ID,
+    order_version_id оплаченного снимка, payment/refund ID, Money и время при
+    наличии. Event_id/payload/attempts/lease долговременны. Workers каждой replica
+    используют SKIP LOCKED, fencing lease token, восстановление просроченного
+    processing и backoff с ограниченной задержкой. delivered только после
+    валидного processed/already_processed с совпавшим event_id. Payment ack
+    отдельно содержит typed fulfillment_outcome=fulfilled|cannot_fulfill,
+    reservation_status и обязательный reason при отказе. Только fulfilled+
+    committed оплаченной версии даёт paid_confirmed и завершает существующий
+    резерв без второго изменения остатков. Cannot_fulfill+released/expired+
+    reason атомарно даёт delivered/requires_review, сохраняет succeeded и
+    paid_version; терминальная доставка не повторяется бесконечно. Outage/
+    timeout/lost ack либо отсутствие решения даёт needs_retry/сверку и
+    paid_pending_business, не фиктивный отказ. Неполный/противоречивый outcome
+    или чужой event/version не даёт paid_confirmed/committed и не стирает успех.
+    Ack/state transitions сохраняются с lease fencing, retry использует прежний
+    event_id/payload и оплаченный снимок, не current. Refund ack подтверждает
+    доставку возврата, не исполнение покупки. Это целевой нормализованный
+    mapping реального API; свободный order_status не заменяет outcome,
+    недоказуемый mapping приостанавливает зависимое действие. State/schemas/
+    mapping/worker/A-B fixtures/T15/T17/T19/T21 используют одну таблицу PLAN.md.
+    Закрытая вкладка, Redis loss, expired guest и очистка диалога не
+    останавливают сверку/доставку. Состояния order,
+    attempt, reservation, refund, delivery раздельны по R19–R23 и PLAN.md.
+  - >-
+    Retention/config: session 24 часа, dialogue 30 дней, requested reservation
+    7200 секунд независимы, фактический expires_at подтверждает магазин;
+    payment expiry только из проверенного контракта и не продлевает резерв.
+    Financial retention default 0, автоматическая очистка финансовых записей
+    и незавершённых операций в первом выпуске выключена; FK/cleanup не
+    каскадируют удаление финансовых данных из истории/сессий.
+  - >-
+    React web/src/widget и operator UI: светлая адаптивная тема CSS variables,
+    «Ассистент»/логотип ЮKassa/корзина/оформление, отключённые пустые действия,
+    закреплённый ввод до трёх строк и внутренний scroll. Цена/ссылка и доступные
+    описание/скидка/изображение с placeholder; сравнение только сопоставимых
+    характеристик, график только при priceHistory flag и проверенной операции.
+    Корзина редактируется чатом и возвращается в тот же диалог. Карточка
+    текущей версии с confirm/decline, проверенная ссылка ЮKassa после согласия,
+    разные текст/иконки статусов. Unknown: «Проверяем результат операции.
+    Статус обновится после подтверждения». До fulfilled+committed:
+    «Оплата получена, оформление заказа завершается»; cannot_fulfill сообщает
+    о разборе, сохраняя оплаченную версию. Внешний
+    возврат; reload восстанавливает серверное состояние без доверия redirect.
+  - >-
+    S4/S5 production Dockerfile: multi-stage npm ci UI/server build, один
+    non-root runtime на 8080 и migration command тем же образом, без secrets
+    в слоях/клиенте. S4 создаёт; S5 чисто собирает и запускает UI/API/MCP/
+    migrations, проверяет UID, graceful worker shutdown и отсутствие секретов.
+    dev/fixtures/Dockerfile — единственный дополнительный Dockerfile, один
+    test-only image с ролями A/B/model/payment MCP; S4 seed/reset/time/faults/
+    health, S5 сборка и запуск каждой роли/повторов/отказов. Любой новый
+    Dockerfile/image требует обеих работ S4/S5 и inventory.
+  - >-
+    S4/S5 compose.yaml и dev/proxy/Caddyfile: app, migrations, PostgreSQL,
+    Redis, A/B stores, model/payment stubs, HTTPS proxy, контейнерный checks
+    service и e2e из готового pinned Playwright image с соответствующей версией
+    Playwright package в lockfile. Health/completion dependencies, synthetic data,
+    deterministic resets и volumes только ukassa-check; origin
+    https://app.ukassa.test:8443, alias proxy, явное доверие public local CA
+    в runner/Node/browser без отключения TLS validation; private CA key runner
+    не передаётся, он ждёт готовности CA/TLS. Tests/e2e/lockfile предоставляет
+    последующий интеграционный блок, runner возвращает их exit code и ошибку при отсутствии
+    tests. S5 проверяет clean startup/config/health/TLS и контракт runner;
+    написание/запуск e2e не входят в S1–S5.
+  - >-
+    S4/S5 charts/ukassa Chart.yaml/values.yaml/values.schema.json/templates:
+    app Deployment/Service/Ingress/ConfigMap, PostgreSQL StatefulSet/PVC,
+    Redis Deployment/Services и migration initContainer. Конфигурация
+    connection/model/OpenAPI/docs/auth refs/PUBLIC_ORIGIN/MCP profile/features/
+    limits/retention/images/ports/probes/resources/storage; enum допускает
+    только openapi_autogenerate/same_origin. S5 локально проверяет helm
+    lint/template A/B, все internal/external DB/Redis комбинации, rejected modes,
+    migration advisory lock и recovery на прежнем check volume. Сценарии
+    install/upgrade/replica migration/PVC retention/readiness подготовлены;
+    кластерное исполнение после deploy, один release chart/app digest для A/B.
+  - >-
+    Порты/probes/resources: app 8080, Service 80→8080, ingress HTTPS 443;
+    PostgreSQL 5432 и Redis 6379 только внутри. App startup/liveness
+    /health/live проверяет процесс, readiness /health/ready — DB/schema,
+    local modules и Redis limiter без model/store/payment. DB probes pg_isready,
+    Redis authenticated PING без пароля в логах. Defaults startup 2s/failure60,
+    readiness 5s/failure3, liveness 10s/failure3, timeout2s, configurable.
+    PostgreSQL PVC 10 GiB configurable StorageClass/size с Retain/keep;
+    Redis ephemeral. External DB/Redis отключают свои internal workload/PVC.
+    Миграционный initContainer ждёт DB и сериализуется advisory lock, без
+    pre-install DB hook; compose app ждёт одноразовых migrations. Для всех
+    workloads requests/limits в PLAN.md; app 250m/256Mi→1000m/1Gi.
+  - >-
+    S4/S5 deploy/images.yaml: app/fixtures, каждый Node build/runtime base,
+    PostgreSQL/Redis/Caddy/Playwright/check tool image, роль/environment и
+    immutable upstream refs (проверенные version tag + registry digest, без latest).
+    Для app/fixtures до build указаны context/
+    Dockerfile/local source-revision reference и pending release digest,
+    без выдуманного sha256 или Docker config ID вместо OCI manifest digest.
+    S5 локально сверяет каждый FROM/image Dockerfile/compose/chart/base/demo,
+    pinned upstream refs, сборки стадий и запуск всех ролей. deploy/base —
+    chart-generated manifests/kustomization; deploy/overlays/demo patches —
+    namespace/public host/origin/TLS/image input/storage/resources/test ЮKassa
+    profile без fixtures в release. S4 создаёт scripts/render-deploy.sh;
+    S5 проверяет double render zero drift, kubectl kustomize обоих путей,
+    strict Kubernetes schema/refs. Build-блок окончательно build/push images,
+    фиксирует реальные registry digests и производные поставочные manifests
+    тем же renderer; deploy использует их. Public smoke выполняется позднее.
+  - >-
+    S4/S5 deploy/secrets.yaml — inventory только name/keys: ukassa-store
+    api-token; ukassa-model api-key; ukassa-yookassa mcp-token; ukassa-operator
+    password-hash; ukassa-postgresql password; ukassa-redis password; ukassa-tls
+    tls.crt/tls.key. Без data/stringData/значений/credential-shaped примеров;
+    S5 сверяет все chart/base/demo refs. Дополнительный notification key
+    только по фактической необходимости S1. Реальные Secret, registry access,
+    cluster/storage/bootstrap, DNS/публичный TLS и внешние доступы — оператор;
+    ручная OCI publication от него не требуется. Build/push — штатный build,
+    deployment — deploy. Musician не предполагает доступ к Secret приложения.
+  - >-
+    Verification/evidence: component/SQL/protocol checks используют настоящий
+    PostgreSQL 17, локальные HTTP/MCP fixtures и проверяемые счётчики эффектов.
+    Сценарий A send/lost reply → edit/confirm B → begin B denied → late success A
+    сохраняет current=B/paid=A, outbox/снимок/резерв A и один provider payment.
+    Отдельно проверяется отказ reprepare резерва A до HTTP, гонки edit/reprepare/
+    begin/settlement/tabs/replicas/restart/параллельной сверки. A/B fixtures
+    проверяют fulfilled/committed, cannot_fulfill/released|expired+reason,
+    already_processed без второго stock effect, outage/lost ack и malformed
+    outcome по БД/HTTP/MCP/provider/stock counters, не одному UI.
+    T23 проверяет оба Dockerfile, UI/API/MCP/migrate и все fixture roles на
+    конечной source revision, inventories/render/ports/probes/resources/Secret
+    refs без published images/cluster rollout. T24 готовит сценарии позднего
+    install/upgrade/public TLS guest session/Origin/cookies/PVC/recovery/Live
+    payments/refunds и отчёт доступных локальных evidence. Release matrix
+    R01–R36 и шесть групп различает code/fixtures/integration e2e/Live model/
+    actual payment MCP/public release с pass/fail/blocked/not_verified,
+    source revision/local image ref, позднее build digest и plan tuple.
+    Structured stdout request/order/attempt/event/integration version без
+    secrets/cookie/dialogues, protected report; Loki collection/search только
+    при наличии Loki. Фактические Live/HTTPS/PVC результаты добавляются после
+    доступов/deploy, browser e2e пишет/запускает отдельный integration-блок.
+  - >-
+    Q1/T03 evidence/access: оператор либо запускает scripts/payment-probe/**
+    вне authoring-среды с разрешённым настоящим MCP тестового магазина и
+    передаёт redacted bundle через штатный Orchestra attachment/artifact,
+    либо предоставляет авторизованный runner с сетью и scoped runtime secret
+    injection/file mount. Доступ к Kubernetes Secret приложения не предполагается.
+    Bundle содержит SHA-256 manifest файлов, provenance/time/source revision,
+    probe/SDK/transport versions, nonsecret endpoint+profile, реальные tools/list schema и tools/call
+    input/result, наблюдения корреляции/idempotency/retries/lost-response
+    recovery/status/refunds/callback verification/expiry. Redaction сохраняет
+    устойчивые связи IDs/keys/Money; секретов/cookie нет. T03 проверяет
+    происхождение/полноту и mapping в docs/contracts/payment-observed.md.
+    Нет evidence/access — блокирующая R04 prerequisite до T16; недостаточный
+    контракт требует описанного изменения MCP, независимые работы доступны.
+  - >-
+    T07/T09 и аналогичные задачи создают production model/integration adapters,
+    настройки и offline component checks, включая защищённую активацию и drift.
+    При отсутствии model access код завершается с готовыми Live-сценариями,
+    Live compatibility/generation/dialogue A/B остаются not_verified до
+    операторского runner/evidence. Статический план/stub не заменяет настоящую
+    Live-генерацию или явную product activation по version/hash/digest. Это
+    отделение приёмки от кода не распространяется на ранний Q1 payment gate.
+  - >-
+    Tiers: T1 — самая сложная/критичная работа, T2 — обычная реализация,
+    T3 — только ограниченная меньшей сложности. T1 для T03–T10, T12,
+    T15–T18, T21 (security/SQL/бюджеты/конкурентность/plan execution/деньги);
+    T2 для T01/T02, T11, T13/T14, T19/T20, T22/T23/T24. Текущий состав уже
+    согласован и не требует T3; bounded evidence indexing мог бы использовать
+    его позднее.
+    Сохраняются supplied architecture-patterns@2/codebase-design@1: state owners,
+    ordering/errors/recovery, глубокие модули, I/O вне транзакций и meaningful
+    failure checks без новых сервисов, subagents или approval gates.
+
+risks:
+  - >-
+    Фактические MCP guarantees/correlation/idempotency/status/refunds/callback
+    verification/payment expiry ещё не проверены, T03/R04 открыт. S1 обязан получить реальный
+    tools/list и тестовый create_payment до checkout; недостаточный контракт
+    блокирует checkout с описанием нужного изменения MCP, без direct API/mock
+    замены и без остановки независимых работ. Missing operator evidence/access
+    также блокирует R04; отсутствие ключей не разрешает объявить Live pass.
+  - >-
+    Совместимость Live model endpoint с structured output/tool calling не
+    доказана; неполный или небезопасный DSL отвергается, а ошибка генерации
+    не активирует кандидат. Эксперимент доступен в локальной Git-истории
+    fa0422e3278e9a02dc1fe5ec4b44b4127f707c52, в рабочем дереве исходников нет;
+    полный аудит исходников/зависимостей и происхождения экспорта остаётся
+    S1/T06. Исторический результат магазина B не подтверждает платёжный MCP.
+  - >-
+    У магазина и платежа нет общей транзакции: после get_order возможны drift,
+    expiry и поздний успех. Revalidation/version guards ограничивают риск;
+    достоверная поздняя оплата сохраняется, невозможность исполнения даёт
+    requires_review сотруднику, автоматический refund не создаётся.
+  - >-
+    Повторы, конкурирующие replicas и crash после внешнего эффекта требуют
+    PostgreSQL logical-order unique constraint/guard, durable attempt/intents/
+    operation steps/lease/fencing и доказанной сверки. Version-only барьер
+    допускает второй платёж через B; current_version не заменяет paid_version.
+    Timeout не является failed_to_create; пропуск в неполной выборке не является
+    доказательством отсутствия платежа. Проверяются межверсионный lost-response
+    сценарий и гонки, включая запрет reprepare резерва A до HTTP.
+  - >-
+    Ack доставки без typed fulfillment outcome не доказывает исполнение.
+    Mapping реального API должен доказать fulfilled+committed либо terminal
+    cannot_fulfill+released/expired+reason. Outage требует retry, противоречивый
+    ack не даёт paid_confirmed, terminal cannot_fulfill сохраняет succeeded/
+    paid_version и завершает delivered, не бесконечный retry. Неподдерживаемый
+    mapping приостанавливает зависимое действие; модель outcome не угадывает.
+  - >-
+    Неполная OpenAPI, SSRF, prompt injection, внешние URL и несовместимые
+    ответы требуют server policy/allowlist/ограниченного DSL и capability
+    pause. Авторизация и деньги не делегируются модели; редиректы не обходят
+    ограничения. Checkout-only drift сохраняет исправные поиск/чат.
+  - >-
+    Точные package patches/upstream refs и Live access пока не закреплены.
+    S4/S5 фиксируют lockfile/upstream refs, проверяют локальные builds/inventories/
+    render drift; финальные registry digests/поставочные manifests возникают
+    в build, deployment принадлежит deploy. Storage/backup/Secret/registry
+    access/bootstrap/DNS/TLS предоставляет оператор. Непроверенные Live/rollout
+    результаты нельзя объявлять pass или требовать до завершения кода, кроме
+    уже обязательного раннего Q1 payment evidence.
+  - >-
+    Compose/stubs не доказывают Live generation, настоящий MCP ЮKassa или
+    публичную HTTPS session. Runner должен ошибаться без tests/e2e; их
+    написание и запуск поручены отдельному последующему интеграционному блоку.
+    Plan defaults.e2e — договорённость, сейчас ещё не исполняемая среда.
+  - >-
+    Весь первый выпуск обязателен, включая optional-data UI, возвраты,
+    restart/Redis/PVC recovery и retention. Ограничения discovery не сокращают
+    объём. Срок финансовой очистки 0 и независимые сроки сессии/переписки не
+    допускают потери денег/outbox; недоступный Redis limiter закрывает новые
+    ограничиваемые действия, не останавливая durable financial workers.

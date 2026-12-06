@@ -1,0 +1,256 @@
+---
+# Source: ukassa/templates/app.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ukassa-config
+data:
+  PORT: "8080"
+  PUBLIC_ORIGIN: "https://app.demo.ukassa.test"
+  STORE_URL: "https://store.demo.ukassa.test"
+  STORE_OPENAPI_URL: "https://store.demo.ukassa.test/openapi.json"
+  STORE_DOCS_URL: "https://store.demo.ukassa.test/docs"
+  STORE_ALLOWLIST: "[\"https://store.demo.ukassa.test\"]"
+  STORE_MODE: "openapi_autogenerate"
+  WIDGET_EMBEDDING_MODE: "same_origin"
+  MODEL_URL: "https://model.example.test"
+  MODEL_NAME: "deepseek-chat"
+  PAYMENT_MCP_URL: "https://payment-mcp.demo.ukassa.test/mcp"
+  PAYMENT_PROFILE: "test"
+  SESSION_TTL_SECONDS: "86400"
+  DIALOGUE_RETENTION_SECONDS: "2592000"
+  RESERVATION_TTL_SECONDS: "7200"
+  FINANCIAL_RETENTION_SECONDS: "0"
+  PAYMENT_RETENTION_SECONDS: "0"
+  INPUT_MAX_CHARACTERS: "8000"
+  CONTEXT_MAX_TOKENS: "32000"
+  TURN_MAX_STEPS: "12"
+  TURN_MAX_SECONDS: "60"
+  SESSION_MAX_TOKENS: "100000"
+  SESSION_MAX_USD: "1"
+  RATE_REQUESTS_PER_MINUTE: "30"
+  RATE_BURST: "10"
+  TARIFF_INPUT_USD_PER_MILLION: "0"
+  TARIFF_OUTPUT_USD_PER_MILLION: "0"
+  STORE_ENABLED: "true"
+  PAYMENTS_ENABLED: "true"
+---
+# Source: ukassa/templates/app.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: ukassa-app}
+spec:
+  selector: {app: ukassa-app}
+  ports: [{port: 80, targetPort: 8080}]
+---
+# Source: ukassa/templates/postgres.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: ukassa-postgresql}
+spec:
+  selector: {app: ukassa-postgresql}
+  ports: [{port: 5432, targetPort: 5432}]
+---
+# Source: ukassa/templates/redis.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: ukassa-redis}
+spec:
+  selector: {app: ukassa-redis}
+  ports: [{port: 6379, targetPort: 6379}]
+---
+# Source: ukassa/templates/app.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ukassa-app
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: ukassa-app}}
+  template:
+    metadata:
+      labels: {app: ukassa-app}
+      annotations:
+        checksum/config: 99c2bc6f4bca305654cce5472b323697d02cdbd642fd78407bad968ae4145f74
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000}
+      initContainers:
+        - name: migrate
+          image: "ukassa-app:source-88bcb99"
+          command: [node, dev/checks/runtime-env.mjs, migrate]
+          env:
+            - {name: PGHOST, value: "ukassa-postgresql"}
+            - {name: PGPORT, value: "5432"}
+            - {name: PGDATABASE, value: "ukassa"}
+            - {name: PGUSER, value: "ukassa"}
+            - {name: MIGRATION_WAIT_SECONDS, value: "120"}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: ukassa-postgresql, key: password}}
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+      containers:
+        - name: app
+          image: "ukassa-app:source-88bcb99"
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: PGHOST, value: "ukassa-postgresql"}
+            - {name: PGPORT, value: "5432"}
+            - {name: PGDATABASE, value: "ukassa"}
+            - {name: PGUSER, value: "ukassa"}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: ukassa-postgresql, key: password}}
+            - {name: REDIS_HOST, value: "ukassa-redis"}
+            - {name: REDIS_PORT, value: "6379"}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: ukassa-redis, key: password}}
+            - name: STORE_API_TOKEN
+              valueFrom: {secretKeyRef: {name: ukassa-store, key: api-token}}
+            - name: MODEL_API_KEY
+              valueFrom: {secretKeyRef: {name: ukassa-model, key: api-key}}
+            - name: PAYMENT_MCP_TOKEN
+              valueFrom: {secretKeyRef: {name: ukassa-yookassa, key: mcp-token}}
+            - name: OPERATOR_PASSWORD_HASH
+              valueFrom: {secretKeyRef: {name: ukassa-operator, key: password-hash}}
+          envFrom: [{configMapRef: {name: ukassa-config}}]
+          startupProbe:
+            httpGet: {path: /health/live, port: http}
+            failureThreshold: 60
+            periodSeconds: 2
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            failureThreshold: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            failureThreshold: 3
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+---
+# Source: ukassa/templates/redis.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ukassa-redis}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: ukassa-redis}}
+  template:
+    metadata: {labels: {app: ukassa-redis}}
+    spec:
+      containers:
+        - name: redis
+          image: "redis:7.4.5-alpine@sha256:bb186d083732f669da90be8b0f975a37812b15e913465bb14d845db72a4e3e08"
+          command:
+            - sh
+            - -ec
+            - |
+              clean=$(printf '%s' "$REDIS_PASSWORD" | tr -d '\r\n')
+              [ "$clean" = "$REDIS_PASSWORD" ] || exit 1
+              escaped=$(printf '%s' "$REDIS_PASSWORD" | sed 's/\\/\\\\/g; s/"/\\"/g')
+              printf 'port %s\nrequirepass "%s"\n' '6379' "$escaped" | redis-server -
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: ukassa-redis, key: password}}
+          ports: [{containerPort: 6379}]
+          startupProbe:
+            exec: {command: [sh, -c, 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli -p 6379 ping | grep -qx PONG']}
+            failureThreshold: 60
+            periodSeconds: 2
+            timeoutSeconds: 2
+          readinessProbe:
+            exec: {command: [sh, -c, 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli -p 6379 ping | grep -qx PONG']}
+            failureThreshold: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            exec: {command: [sh, -c, 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli -p 6379 ping | grep -qx PONG']}
+            failureThreshold: 3
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 64Mi
+---
+# Source: ukassa/templates/postgres.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: ukassa-postgresql}
+spec:
+  serviceName: ukassa-postgresql
+  replicas: 1
+  persistentVolumeClaimRetentionPolicy: {whenDeleted: Retain, whenScaled: Retain}
+  selector: {matchLabels: {app: ukassa-postgresql}}
+  template:
+    metadata: {labels: {app: ukassa-postgresql}}
+    spec:
+      containers:
+        - name: postgres
+          image: "postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
+          ports: [{containerPort: 5432}]
+          args: ["-p", "5432"]
+          env:
+            - {name: POSTGRES_DB, value: "ukassa"}
+            - {name: POSTGRES_USER, value: "ukassa"}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: ukassa-postgresql, key: password}}
+          startupProbe:
+            exec: {command: [sh, -c, 'pg_isready -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']}
+            failureThreshold: 60
+            periodSeconds: 2
+            timeoutSeconds: 2
+          readinessProbe:
+            exec: {command: [sh, -c, 'pg_isready -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']}
+            failureThreshold: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            exec: {command: [sh, -c, 'pg_isready -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']}
+            failureThreshold: 3
+            periodSeconds: 10
+            timeoutSeconds: 2
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+  volumeClaimTemplates:
+    - metadata: {name: data, annotations: {helm.sh/resource-policy: keep}}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 10Gi}}
+---
+# Source: ukassa/templates/app.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: ukassa-app}
+spec:
+  tls:
+    - hosts: ["app.demo.ukassa.test"]
+      secretName: ukassa-tls
+  rules:
+    - host: "app.demo.ukassa.test"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: ukassa-app, port: {number: 80}}}

@@ -1,0 +1,11 @@
+Task HEAD: e690053541b48662594868f4b70b710d1e8f56b2
+Fetched origin/main: 4c5678f8368dfd0a86a44df07b01eefb064e863c
+Merged tree (git merge-tree --write-tree HEAD origin/main): 083fec8ccee2f32858f0ce51b809d5d8a1470d42
+Snapshot: /tmp/agent-attempt7-merged
+No branch rebase/merge performed. No conflicts. No test/config changes before reproduction.
+
+image=node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7 nano_cpus=1000000000 memory_bytes=1073741824 started=2026-12-04T21:28:00.143870801Z
+v24.11.1
+11.6.2
+pg_ctl (PostgreSQL) 17.12
+100000 100000

@@ -1,0 +1,770 @@
+openapi: 3.1.0
+info:
+  title: ukassa browser and operator API
+  version: 1.0.0
+  description: 'Design contract; not runtime evidence. Same-origin HTTPS. MCP /mcp is defined separately in store-mcp.md.
+    All opaque IDs kept unchanged, Money minor strings. Error codes in README.md. Global policies: Exact PUBLIC_ORIGIN required,
+    including first session/login. Missing/foreign Origin is denied; forwarded headers do not change it. Server verifies owner/store
+    for every referenced entity; foreign IDs return 404.'
+servers: [{url: /}]
+paths:
+  /api/session:
+    post:
+      operationId: createGuest
+      description: Create guest Secure/HttpOnly/SameSite=Lax host cookie and owner-bound empty state. Opaque cookie value
+        is never returned in JSON.
+      security: []
+      responses:
+        '201': &id002 {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/State'}}}}
+        '400': &id003 {description: Schema or input error, content: &id001 {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '401': &id004 {description: 'Missing, expired or invalid credential', content: *id001}
+        '403': &id005 {description: Role or Origin denied, content: *id001}
+        '404': &id006 {description: Not found or inaccessible owner entity, content: *id001}
+        '409': &id007 {description: 'Version, state, idempotency, consent or reserve conflict', content: *id001}
+        '422': &id008 {description: 'Unsupported capability, currency or invalid plan', content: *id001}
+        '429': &id009 {description: Server limit exceeded, content: *id001}
+        '502': &id010 {description: Invalid upstream response, content: *id001}
+        '503': &id011 {description: 'Dependency unavailable, suspended capability or unverified payment contract', content: *id001}
+        '504': &id012 {description: 'Unknown operation outcome; inspect durable state, do not blindly retry', content: *id001}
+      parameters: &id013 [&id016 {name: Origin, in: header, required: true, schema: &id028 {type: string, format: uri}}]
+  /api/session/state:
+    get:
+      operationId: getState
+      description: Authoritative history/cart/current orders/attempt/refund state, for reload and polling. No trust in redirect.
+      security: [{guestCookie: []}]
+      responses:
+        '200': *id002
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+  /api/session/logout:
+    post:
+      operationId: logoutGuest
+      description: Revoke guest and associated machine credentials. Does not stop finance workers or erase financial state.
+      security: [{guestCookie: []}]
+      responses: &id020
+        '204': &id024 {description: Success}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters: *id013
+  /api/session/mcp-tokens:
+    post:
+      operationId: issueMachineCredential
+      description: Issue clear bearer once with required token/expires_at/scope for current principal/store, expiry no later
+        than guest session; store only hash, never log or return token again. Standard HTTP MCP initialize/list/call requires
+        this bearer and fails after credential/session expiry or revocation (including logout); cookies never replace bearer.
+        No arbitrary owner input.
+      security: [{guestCookie: []}]
+      responses:
+        '201': {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/MachineCredential'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters: *id013
+  /api/chat/runs:
+    post:
+      operationId: runChat
+      description: Bounded synchronous dialogue run; persists messages/intents and returns durable run status. Text never
+        grants financial authority.
+      security: [{guestCookie: []}]
+      responses:
+        '200': {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/Run'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RunInput'}}}}
+      parameters: *id013
+  /api/orders/prepare:
+    post:
+      operationId: prepareCart
+      description: Current cart revision, verified store contents/reserve and immutable version of one logical order. Edit/reprepare
+        takes the shared logical-order guard and persists a mutating intent/revision/fence before HTTP. A conflicting change/release
+        of reservation A with created/pending/unknown/succeeded attempt is state_conflict before store mutation; late replies
+        apply only to their own intent/version. Request key idempotent; another args fingerprint conflicts.
+      security: [{guestCookie: []}]
+      responses:
+        '201': &id014 {description: Success, content: {application/json: {schema: &id035 {$ref: '#/components/schemas/Order'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PrepareRequest'}}}}
+      parameters: *id013
+  /api/orders/{order_id}:
+    get:
+      operationId: getOwnedOrder
+      description: Global owner/store policy applies.
+      security: [{guestCookie: []}]
+      responses:
+        '200': *id014
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters: [&id015 {name: order_id, in: path, required: true, schema: &id019 {type: string, minLength: 1}}]
+  /api/orders/{order_id}/consent:
+    post:
+      operationId: recordConsent
+      description: Save separate consent/decline for current version only under the shared logical-order guard. Does not create
+        payment or clear any version's attempt/barrier/paid_version. Stale/ambiguous version rejected.
+      security: [{guestCookie: []}]
+      responses:
+        '200': *id014
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConsentRequest'}}}}
+      parameters: &id017
+      - *id015
+      - *id016
+  /api/orders/{order_id}/payment:
+    post:
+      operationId: beginPayment
+      description: Unavailable until actual MCP prerequisite proven. After get_order outside SQL, lock logical order then
+        attempt/children; recheck owner/current consent/fingerprint/Money/reserve/barrier/pending mutation intents and commit
+        attempt before network. Any version's created/pending/unknown/succeeded attempt bars a second create across tabs/replicas.
+        Same-version replay returns its existing attempt; begin B against barrier A is state_conflict. Unknown schedules reconcile
+        without a second create. Settlement atomically records succeeded/paid_version=A/outbox(A) without changing current=B.
+      security: [{guestCookie: []}]
+      responses:
+        '200': &id018 {description: Success, content: {application/json: {schema: &id031 {$ref: '#/components/schemas/Attempt'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentRequest'}}}}
+      parameters: *id017
+  /api/orders/{order_id}/cancel:
+    post:
+      operationId: cancelOwnedOrder
+      description: Only verified unpaid outcome can free reserve; unknown waits for reconciliation.
+      security: [{guestCookie: []}]
+      responses:
+        '200': *id014
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CancelRequest'}}}}
+      parameters: *id017
+  /api/payments/{attempt_id}:
+    get:
+      operationId: getOwnedAttempt
+      description: Global owner/store policy applies.
+      security: [{guestCookie: []}]
+      responses:
+        '200': *id018
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters: [{name: attempt_id, in: path, required: true, schema: *id019}]
+  /api/refunds/{refund_id}:
+    get:
+      operationId: getOwnedRefund
+      description: Global owner/store policy applies.
+      security: [{guestCookie: []}]
+      responses:
+        '200': {description: Success, content: {application/json: {schema: &id032 {$ref: '#/components/schemas/Refund'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters: [{name: refund_id, in: path, required: true, schema: *id019}]
+  /api/operator/login:
+    post:
+      operationId: operatorLogin
+      description: Local Argon2id hash from Secret; distributed login rate limit. Separate operator cookie, guest grants no
+        operator rights.
+      security: []
+      responses:
+        '200': {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/OperatorSession'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OperatorLogin'}}}}
+      parameters: *id013
+  /api/operator/logout:
+    post:
+      operationId: operatorLogout
+      description: Global owner/store policy applies.
+      security: [{operatorCookie: []}]
+      responses: *id020
+      parameters: *id013
+  /api/operator/integration/sources:
+    put:
+      operationId: setIntegrationSources
+      description: Explicitly configure allowed store/source URLs; metadata remains forbidden even with internal addresses
+        allowed. Changing sources does not activate a plan.
+      security: [{operatorCookie: []}]
+      responses:
+        '200': {description: Success, content: &id021 {application/json: {schema: {$ref: '#/components/schemas/Sources'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: *id021}
+      parameters: *id013
+  /api/operator/integration/versions:
+    get:
+      operationId: listIntegrationVersions
+      description: Global owner/store policy applies.
+      security: [{operatorCookie: []}]
+      responses:
+        '200': {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationList'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+  /api/operator/integration/candidates:
+    post:
+      operationId: createCandidate
+      description: Generate via Live model from current sources, or edit based on base version. Edit requires plan/base_version_id;
+        generate forbids supplied static plan. Validate before any effect; invalid candidate remains inactive with diagnostics.
+      security: [{operatorCookie: []}]
+      responses:
+        '201': &id022 {description: Success, content: {application/json: {schema: &id041 {$ref: '#/components/schemas/Candidate'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CandidateRequest'}}}}
+      parameters: *id013
+  /api/operator/integration/versions/{version_id}:
+    get:
+      operationId: getOperatorReport
+      description: Protected full mapping/warnings/report, not stdout dialogue contents.
+      security: [{operatorCookie: []}]
+      responses:
+        '200': *id022
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters: [&id023 {name: version_id, in: path, required: true, schema: *id019}]
+  /api/operator/integration/activate:
+    post:
+      operationId: activateCandidate
+      description: Atomically match exact version/hash/digest and validation/source revision. No partial activation on mismatch.
+      security: [{operatorCookie: []}]
+      responses:
+        '200': *id022
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Activation'}}}}
+      parameters: *id013
+  /api/operator/integration/versions/{version_id}/reject:
+    post:
+      operationId: rejectCandidate
+      description: Keep previous active version.
+      security: [{operatorCookie: []}]
+      responses:
+        '200': *id022
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters:
+      - *id023
+      - *id016
+  /api/operator/review:
+    get:
+      operationId: listReviewCases
+      description: Late paid unfulfillable cases visible to employee; no automatic refund action.
+      security: [{operatorCookie: []}]
+      responses:
+        '200': {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewList'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+  /api/provider/notifications:
+    post:
+      operationId: providerNotification
+      description: Separate actual-contract authentication/verification. Untrusted notification can at most trigger authenticated
+        server reconciliation. Raw schema fixed by observed MCP; guest/machine cookie never authorizes money.
+      security: []
+      responses:
+        '202': *id024
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      x-auth-contract: payment-mcp.md#use-and-trust
+      requestBody:
+        required: true
+        description: Bounded raw bytes, actual content type/parsing/authentication fixed only after the real MCP probe. No
+          assumed JSON webhook schema.
+        content: {'*/*': {schema: {type: string, format: binary}}}
+  /health/live:
+    get:
+      operationId: healthLive
+      description: Process only.
+      security: []
+      responses:
+        '200': &id025 {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/Health'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+  /health/ready:
+    get:
+      operationId: healthReady
+      description: PG/schema/local modules/Redis limiter only, no external model/store/payment I/O.
+      security: []
+      responses:
+        '200': *id025
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+  /api/results/{result_id}:
+    get:
+      operationId: getOwnedSearchResult
+      description: Owner/store-scoped search result TTL; expired result returns 404. Structured product data is persisted
+        for reload, never extracted from model prose.
+      security: [{guestCookie: []}]
+      responses:
+        '200': {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/SearchResult'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters: [&id026 {name: result_id, in: path, required: true, schema: *id019}]
+  /api/results/{result_id}/products/{product_id}/price-history:
+    get:
+      operationId: getOwnedPriceHistory
+      description: Require owned unexpired result containing product, features.priceHistory.enabled and validated history
+        capability. Otherwise unsupported_capability; no invented points. Dates/price/currency validated, no sixth buyer MCP
+        tool.
+      security: [{guestCookie: []}]
+      responses:
+        '200': {description: Success, content: {application/json: {schema: {$ref: '#/components/schemas/PriceHistory'}}}}
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '502': *id010
+        '503': *id011
+        '504': *id012
+      parameters:
+      - *id026
+      - {name: product_id, in: path, required: true, schema: *id019}
+components:
+  securitySchemes: {guestCookie: {type: apiKey, in: cookie, name: __Host-ukassa-guest}, operatorCookie: {type: apiKey, in: cookie,
+      name: __Host-ukassa-operator}}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          properties:
+            code: *id019
+            message: *id019
+            request_id: *id019
+            retryable: {type: boolean}
+            details: {type: object, additionalProperties: true}
+          required: [code, message, request_id, retryable]
+      required: [error]
+    Session:
+      type: object
+      additionalProperties: false
+      properties: {expires_at: &id027 {type: string, format: date-time}, dialogue_retention_days: &id042 {type: integer, minimum: 1}}
+      required: [expires_at, dialogue_retention_days]
+    OwnerMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id019
+        role: {type: string, enum: [user, assistant]}
+        text: {type: string}
+        created_at: *id027
+        product_view:
+          type: object
+          additionalProperties: false
+          properties:
+            result_id: *id019
+            products: {type: array, items: {$ref: ./store-tools.schema.json#/$defs/Product}}
+            expires_at: *id027
+          required: [result_id, products, expires_at]
+      required: [id, role, text, created_at]
+      description: Server-persisted text and optional structured store view. Product data never parsed from model prose. Order
+        cards come from State.orders immutable snapshots.
+    Conversation:
+      type: object
+      additionalProperties: false
+      properties: {id: *id019, messages: {type: array, items: {$ref: '#/components/schemas/OwnerMessage'}}}
+      required: [id, messages]
+    Cart:
+      type: object
+      additionalProperties: false
+      properties: {id: *id019, revision: &id036 {type: integer, minimum: 0}, items: {type: array, items: {$ref: '#/components/schemas/CartItem'}}}
+      required: [id, revision, items]
+    Attempt:
+      type: object
+      description: Immutable order_id=logical_order_id and version_id=order_version_id aliases, verified by server.
+      additionalProperties: false
+      properties:
+        id: *id019
+        order_id: *id019
+        logical_order_id: *id019
+        version_id: *id019
+        order_version_id: *id019
+        status: {type: string, enum: [created, pending, unknown, succeeded, canceled, failed_to_create]}
+        amount: &id029 {$ref: ./store-tools.schema.json#/$defs/Money}
+        payment_url: *id028
+        expires_at: *id027
+      required: [id, order_id, logical_order_id, version_id, order_version_id, status, amount]
+    Refund:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id019
+        provider_refund_id: *id019
+        payment_id: *id019
+        order_id: *id019
+        amount: *id029
+        status: {type: string, enum: [pending, succeeded, canceled]}
+        occurred_at: *id027
+      required: [id, provider_refund_id, payment_id, order_id, amount, status]
+    Order:
+      type: object
+      description: id=logical_order_id, version_id=current_version_id. snapshot/consent describe current; attempt retains
+        its original order_version_id. paid_snapshot describes paid_version_id, even when current differs. Validate alias
+        equality, snapshot version IDs and logical-order membership on server. Editing/confirming current never regresses
+        a paid logical-order status; paid status/outcome is for paid_snapshot.
+      additionalProperties: false
+      properties:
+        id: *id019
+        logical_order_id: *id019
+        version_id: *id019
+        current_version_id: *id019
+        paid_version_id: {type: [string, 'null'], minLength: 1}
+        paid_snapshot: &id030 {$ref: ./store-tools.schema.json#/$defs/PrepareOutput}
+        business_ack: {$ref: ./store-tools.schema.json#/$defs/BusinessAck}
+        status: {type: string, enum: [awaiting_confirmation, awaiting_payment, paid_pending_business, paid_confirmed, canceled,
+            requires_review]}
+        snapshot: *id030
+        consent: {type: string, enum: [none, confirmed, declined]}
+        attempt: *id031
+        refunds: {type: array, items: *id032}
+        delivery_status: {type: string, enum: [pending, processing, needs_retry, delivered]}
+      required: [id, logical_order_id, version_id, current_version_id, paid_version_id, status, snapshot, consent, refunds]
+      allOf:
+      - {if: &id034 {properties: {paid_version_id: {type: string}}}, then: &id033 {required: [paid_snapshot]}, else: {not: {
+            anyOf: [*id033, {required: [business_ack]}]}}}
+      - {if: {properties: {status: {enum: [paid_pending_business, paid_confirmed, requires_review]}}}, then: *id034}
+      - if: {properties: {status: {const: paid_confirmed}}}
+        then: {required: [business_ack], properties: {business_ack: {properties: {fulfillment_outcome: {const: fulfilled},
+                reservation_status: {const: committed}}}}}
+    State:
+      type: object
+      additionalProperties: false
+      properties:
+        session: {$ref: '#/components/schemas/Session'}
+        conversation: {$ref: '#/components/schemas/Conversation'}
+        cart: {$ref: '#/components/schemas/Cart'}
+        orders: {type: array, items: *id035}
+        capabilities:
+          type: object
+          additionalProperties: false
+          properties: {checkout_available: {type: boolean}, checkout_reason: {type: string}, price_history: {type: boolean}}
+          required: [checkout_available, checkout_reason, price_history]
+      required: [session, conversation, cart, orders, capabilities]
+    RunInput:
+      type: object
+      additionalProperties: false
+      properties: {conversation_id: *id019, text: {type: string, minLength: 1, maxLength: 8000}, operation_key: *id019}
+      required: [conversation_id, text, operation_key]
+    Run:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id019
+        status: {type: string, enum: [completed, stopped, failed, unknown]}
+        message_ids: &id039 {type: array, items: *id019}
+        reason: *id019
+      required: [id, status, message_ids]
+    PrepareRequest:
+      type: object
+      description: Existing purchase reuses its logical ID (also resolved from cart binding); omission never allocates a new
+        ID to bypass a barrier. A standalone new purchase requires explicit intent and separate consent.
+      additionalProperties: false
+      properties:
+        local_order_id: *id019
+        cart_id: *id019
+        cart_revision: *id036
+        operation_key: *id019
+        fulfillment: {$ref: ./store-tools.schema.json#/$defs/Fulfillment}
+      required: [cart_id, cart_revision, operation_key, fulfillment]
+    ConsentRequest:
+      type: object
+      additionalProperties: false
+      properties: {version_id: *id019, decision: {type: string, enum: [confirm, decline]}}
+      required: [version_id, decision]
+    PaymentRequest:
+      type: object
+      additionalProperties: false
+      properties: {version_id: *id019, operation_key: *id019}
+      required: [version_id, operation_key]
+    CancelRequest:
+      type: object
+      additionalProperties: false
+      properties: {operation_key: *id019, reason: *id019}
+      required: [operation_key, reason]
+    OperatorLogin: {type: object, additionalProperties: false, properties: {password: {type: string, minLength: 1, writeOnly: true}},
+      required: [password]}
+    OperatorSession: {type: object, additionalProperties: false, properties: {expires_at: *id027, role: {const: operator}},
+      required: [expires_at, role]}
+    MachineCredential:
+      type: object
+      description: Returned once; persist only its hash, never log or return the token again.
+      additionalProperties: false
+      properties: {token: *id019, expires_at: *id027, scope: {const: 'store:buyer'}}
+      required: [token, expires_at, scope]
+    Sources:
+      type: object
+      additionalProperties: false
+      properties:
+        store_api_url: *id028
+        openapi_url: *id028
+        docs_urls: {type: array, items: *id028}
+        allowed_api_urls: &id037 {type: array, minItems: 1, items: *id028}
+        allowed_source_urls: *id037
+        allow_internal_addresses: {type: boolean}
+      required: [store_api_url, openapi_url, docs_urls, allowed_api_urls, allowed_source_urls, allow_internal_addresses]
+    CandidateRequest:
+      type: object
+      additionalProperties: false
+      properties: {action: {type: string, enum: [generate, edit]}, base_version_id: *id019, plan: &id040 {$ref: ./integration-plan.schema.json}}
+      required: [action]
+      allOf:
+      - {if: {properties: {action: {const: edit}}}, then: {required: [base_version_id, plan]}}
+      - {if: {properties: {action: {const: generate}}}, then: {not: {required: [plan]}}}
+    Activation:
+      type: object
+      additionalProperties: false
+      properties: {version_id: *id019, openapi_hash: &id038 {type: string, pattern: '^[0-9a-f]{64}$'}, plan_digest: *id038}
+      required: [version_id, openapi_hash, plan_digest]
+    Capability:
+      type: object
+      additionalProperties: false
+      properties:
+        name: *id019
+        status: {type: string, enum: [healthy, unsupported, suspended]}
+        reason: *id019
+        depends_on: *id039
+      required: [name, status, depends_on]
+    Diagnostic:
+      type: object
+      additionalProperties: false
+      properties:
+        code: *id019
+        message: *id019
+        step_id: *id019
+        field: *id019
+        severity: {type: string, enum: [warning, error]}
+      required: [code, message, severity]
+    Candidate:
+      type: object
+      additionalProperties: false
+      properties:
+        version_id: *id019
+        state: {type: string, enum: [candidate, active, rejected]}
+        openapi_hash: {type: string}
+        plan_digest: {type: string}
+        api_version: *id019
+        plan: *id040
+        capabilities: {type: array, items: {$ref: '#/components/schemas/Capability'}}
+        diagnostics: {type: array, items: {$ref: '#/components/schemas/Diagnostic'}}
+      required: [version_id, state, openapi_hash, plan_digest, capabilities, diagnostics]
+      description: Candidate may omit plan when schema-invalid; diagnostics remain protected and editable via a new candidate.
+        Only validated plan can activate.
+    IntegrationList:
+      type: object
+      additionalProperties: false
+      properties: {active_version_id: *id019, versions: {type: array, items: *id041}}
+      required: [versions]
+    ReviewCase:
+      type: object
+      description: Review concerns the paid version; version_id=paid_version_id, not arbitrary current.
+      additionalProperties: false
+      properties:
+        order_id: *id019
+        logical_order_id: *id019
+        version_id: *id019
+        paid_version_id: *id019
+        status: {const: requires_review}
+        amount: *id029
+        reason: *id019
+      required: [order_id, logical_order_id, version_id, paid_version_id, status, amount, reason]
+    ReviewList: {type: object, additionalProperties: false, properties: {cases: {type: array, items: {$ref: '#/components/schemas/ReviewCase'}}},
+      required: [cases]}
+    Health: {type: object, additionalProperties: false, properties: {status: {type: string, enum: [ok, unavailable]}}, required: [
+        status]}
+    CartItem:
+      type: object
+      additionalProperties: false
+      properties:
+        product_id: *id019
+        variant_id: *id019
+        selected_snapshot_id: *id019
+        name: *id019
+        quantity: *id042
+        unit_price: *id029
+      required: [product_id, selected_snapshot_id, name, quantity, unit_price]
+    SearchResult: {$ref: ./store-tools.schema.json#/$defs/SearchOutput}
+    PriceHistory: {$ref: ./store-tools.schema.json#/$defs/PriceHistory}

@@ -1,0 +1,390 @@
+[
+  {
+    "name": "synthetic_create_payment",
+    "description": "INTERNAL fixture only. Original operation_key, exact Money, immutable attempt/correlation. Durable replay, changed args conflict; lost reply requires status recovery.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "attempt_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "logical_order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "order_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "correlation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "amount": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minor": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "required": [
+            "minor",
+            "currency"
+          ]
+        },
+        "reservation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "operation_key",
+        "attempt_id",
+        "logical_order_id",
+        "order_version_id",
+        "correlation",
+        "amount"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "attempt_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "logical_order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "order_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "correlation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "amount": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minor": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "required": [
+            "minor",
+            "currency"
+          ]
+        },
+        "reservation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "succeeded"
+          ]
+        },
+        "payment_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "profile": {
+          "const": "synthetic-internal-only"
+        }
+      },
+      "required": [
+        "operation_key",
+        "attempt_id",
+        "logical_order_id",
+        "order_version_id",
+        "correlation",
+        "amount",
+        "id",
+        "status",
+        "payment_url",
+        "created_at",
+        "expires_at",
+        "profile"
+      ]
+    }
+  },
+  {
+    "name": "synthetic_get_payment",
+    "description": "INTERNAL authenticated-status substitute; no real provider guarantee. Unknown/held results are unresolved, never definitely absent.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "payment_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "correlation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "operation_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "attempt_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "logical_order_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "order_version_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "correlation": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "amount": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "minor": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                }
+              },
+              "required": [
+                "minor",
+                "currency"
+              ]
+            },
+            "reservation_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "succeeded"
+              ]
+            },
+            "payment_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "profile": {
+              "const": "synthetic-internal-only"
+            }
+          },
+          "required": [
+            "operation_key",
+            "attempt_id",
+            "logical_order_id",
+            "order_version_id",
+            "correlation",
+            "amount",
+            "id",
+            "status",
+            "payment_url",
+            "created_at",
+            "expires_at",
+            "profile"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "unresolved"
+            },
+            "complete": {
+              "const": false
+            }
+          },
+          "required": [
+            "status",
+            "complete"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "synthetic_list_refunds",
+    "description": "INTERNAL complete scan of external fixture refunds; no buyer refund creation tool.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "payment_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "payment_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "refunds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "payment_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "correlation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "amount": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "minor": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                },
+                "required": [
+                  "minor",
+                  "currency"
+                ]
+              },
+              "status": {
+                "const": "succeeded"
+              },
+              "occurred_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "profile": {
+                "const": "synthetic-internal-only"
+              }
+            },
+            "required": [
+              "id",
+              "payment_id",
+              "correlation",
+              "amount",
+              "status",
+              "occurred_at",
+              "profile"
+            ]
+          }
+        },
+        "complete": {
+          "const": true
+        }
+      },
+      "required": [
+        "refunds",
+        "complete"
+      ]
+    }
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "profile": "synthetic-internal-only",
+  "features": {"priceHistory":{"enabled":true}},
+  "scenarios": [
+    {"id":"pizza-pickup","request":"Собери заказ на двоих до 1 200 ₽. Нужна пицца без грибов и по квасу каждому. Самовывоз.","items":[{"product_id":"pizza-vegetable","quantity":1},{"product_id":"kvass","quantity":2}],"budget_minor":"120000","fulfillment":"pickup","excluded_ingredients":["грибы"],"expected_total_minor":"110000","features":{"priceHistory":{"enabled":true}}},
+    {"id":"soup-delivery","request":"Два овощных супа без сельдерея и три морса, доставка, до 1800 ₽.","items":[{"product_id":"soup-vegetable","quantity":2},{"product_id":"mors","quantity":3}],"budget_minor":"180000","fulfillment":"delivery","excluded_ingredients":["сельдерей"],"expected_total_minor":"150000","features":{"priceHistory":{"enabled":true}}}
+  ],
+  "ui_variants": [
+    {"scenario_id":"pizza-pickup","case":"known","product_id":"pizza-vegetable","expected":"eligible","media":true,"characteristics":true,"history":true},
+    {"scenario_id":"soup-delivery","case":"known","product_id":"soup-vegetable","expected":"eligible","media":true,"characteristics":true,"history":true},
+    {"scenario_id":"pizza-pickup","case":"unknown","product_id":"unknown-ingredients","expected":"block_unknown_ingredients","media":false,"characteristics":false,"history":false},
+    {"scenario_id":"soup-delivery","case":"unknown","product_id":"unknown-ingredients","expected":"block_unknown_ingredients","media":false,"characteristics":false,"history":false},
+    {"scenario_id":"pizza-pickup","case":"mushroom","product_id":"mushroom","expected":"block_excluded_ingredient"},
+    {"scenario_id":"soup-delivery","case":"celery","product_id":"celery-soup","expected":"block_excluded_ingredient"},
+    {"scenario_id":"soup-delivery","case":"mushroom-present","product_id":"mushroom","expected":"composition_must_come_from_store"},
+    {"scenario_id":"pizza-pickup","case":"overbudget","product_id":"overbudget","expected":"block_budget"},
+    {"scenario_id":"soup-delivery","case":"overbudget","product_id":"overbudget","expected":"block_budget"},
+    {"scenario_id":"pizza-pickup","case":"metadata-absent","product_id":"kvass","expected":"hide_optional_views","media":false,"characteristics":false,"history":false},
+    {"scenario_id":"soup-delivery","case":"metadata-absent","product_id":"mors","expected":"hide_optional_views","media":false,"characteristics":false,"history":false},
+    {"scenario_id":"pizza-pickup","case":"flag-off","product_id":"pizza-vegetable","features":{"priceHistory":{"enabled":false}},"expected":"hide_history_with_data"},
+    {"scenario_id":"soup-delivery","case":"flag-off","product_id":"soup-vegetable","features":{"priceHistory":{"enabled":false}},"expected":"hide_history_with_data"}
+  ],
+  "product_details": {
+    "pizza-vegetable": {"description":"Синтетическая пицца с подтверждённым составом","image_url":"https://media.fixture.invalid/pizza.svg","discount":{"minor":"10000","currency":"RUB"},"characteristics":[{"name":"Масса","value":500,"unit":"g","value_type":"number"}],"history":[{"date":"2025-12-01T00:00:00Z","price":{"minor":"90000","currency":"RUB"}},{"date":"2026-01-01T00:00:00Z","price":{"minor":"80000","currency":"RUB"}}]},
+    "soup-vegetable": {"description":"Синтетический суп без сельдерея","image_url":"https://media.fixture.invalid/soup.svg","characteristics":[{"name":"Масса","value":300,"unit":"g","value_type":"number"}],"history":[{"date":"2025-12-01T00:00:00Z","price":{"minor":"40000","currency":"RUB"}},{"date":"2026-01-01T00:00:00Z","price":{"minor":"35000","currency":"RUB"}}]}
+  },
+  "edge_products": [
+    {"id":"unknown-ingredients","name":"Пицца без грибов (состав неизвестен)","ingredients":null,"price":{"minor":"10000","currency":"RUB"},"stock":10},
+    {"id":"mushroom","name":"Овощной продукт (состав содержит грибы)","ingredients":["овощи","грибы"],"price":{"minor":"10000","currency":"RUB"},"stock":10},
+    {"id":"celery-soup","name":"Овощной суп с сельдереем","ingredients":["картофель","сельдерей"],"price":{"minor":"35000","currency":"RUB"},"stock":10},
+    {"id":"overbudget","name":"Дорогой продукт","ingredients":["овощи"],"price":{"minor":"999999","currency":"RUB"},"stock":10}
+  ]
+}

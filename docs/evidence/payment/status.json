@@ -1,0 +1,131 @@
+{
+  "task": "T03",
+  "recordedAt": "2026-12-04T22:07:09Z",
+  "implementationRevision": "eed63f9f20bdf34913612ec6712534b0681bb608",
+  "status": "open",
+  "requirement": "R04",
+  "requirementStatus": "blocker",
+  "checkout": false,
+  "T16": "blocked",
+  "livePaymentCallsAttempted": 0,
+  "realEvidenceBundle": null,
+  "reviewedMcpMapping": null,
+  "authorizedNetworkRunner": null,
+  "operatorChannel": {
+    "status": "specified_not_executed",
+    "source": "human task instruction, attempt 5, 2026-12-04",
+    "runnerId": "k8s-node1",
+    "endpoint": "https://mcp.yookassa.ru",
+    "authentication": "Bearer MCP token",
+    "profileId": "yookassa-test-1555147",
+    "storeId": "1555147",
+    "namespace": "hack-ukassa",
+    "secretRef": {
+      "name": "ukassa-yookassa",
+      "key": "mcp-token",
+      "backendEnv": "PAYMENT_MCP_TOKEN"
+    },
+    "secretPresence": "operator_to_verify",
+    "secretScope": "operator_to_verify_test_shop_1555147",
+    "musicianSecretAccess": false,
+    "tokenValueSupplied": false,
+    "runbook": "scripts/payment-probe/README.md"
+  },
+  "notifications": {
+    "configurationSource": "human task instruction, attempt 5",
+    "url": "https://ukassa.hack.faberge-eggs.ru/api/provider/notifications",
+    "events": [
+      "payment.succeeded",
+      "payment.canceled",
+      "refund.succeeded"
+    ],
+    "delivery": "not_verified",
+    "authenticity": "not_verified"
+  },
+  "missing": [
+    "Operator execution on k8s-node1: verify named Secret/key existence, access and test-shop scope; return redacted real test-MCP artifact bundle with independent trusted attachment receipt",
+    "Actual tools/list schema and tools/call create_payment input/result/traces, including matching input/returned correlation and distinct source-linked repeat calls with original/repeated returned identity",
+    "Correlation, repeat idempotency, lost-response recovery and one-effect observation",
+    "Actual SDK/transport/proxy retry boundaries",
+    "Successful mapped MCP status/recovery reads returning correlated identity/Money/status, authentication evidence, and successful mapped MCP partial/full refund reads with payment links, exact Money, separate statuses, pagination completeness and missed-notification recovery",
+    "Authentic/fake/mismatched callback observations with no forged verified snapshot",
+    "Actual correlated MCP create/status result with returned ID/correlation/Money/status/payment expiry plus independently sourced store reservation deadline and verified expiry semantics",
+    "Actual reviewed tool/field/authentication mapping and bound adapter"
+  ],
+  "kubernetesSecretAccessAssumed": false,
+  "directApiOrFixtureFallback": false,
+  "newApprovalGate": false,
+  "independentWorkMayContinue": [
+    "sessions",
+    "integration",
+    "orders",
+    "UI",
+    "outbox",
+    "fixtures",
+    "packaging",
+    "T24 preparation"
+  ],
+  "liveGuarantees": "not_verified",
+  "localTestsAreLiveEvidence": false,
+  "runbook": "scripts/payment-probe/README.md",
+  "T22Handoff": "Align runtime/chart endpoint, PAYMENT_MCP_TOKEN Secret ref, public origin/callback route and namespace against operatorChannel and notifications; deployment is not verified by these references",
+  "mapping": "docs/contracts/payment-observed.md",
+  "localChecks": {
+    "validate": "pass",
+    "component": "pass",
+    "componentTests": 846,
+    "componentFiles": 34,
+    "ownedPaymentTests": 131,
+    "environment": "pinned Node24.11.1 check image; dedicated t03-q20-a2-check-sohiv4-dependencies volume; task checks run sequentially; other check containers observed on shared Docker host",
+    "details": "docs/evidence/payment/local-checks.md",
+    "testedRevision": "e19ce455592ad52f29214fe8af90f0168cfb8673",
+    "validateTestedRevision": "393612376447cbf22b13cb873ca760d68de212a9",
+    "mainRevision": "4c5678f8368dfd0a86a44df07b01eefb064e863c",
+    "recordedAt": "2026-12-04T22:07:09Z",
+    "componentStartUtc": "2026-12-04T22:02:56Z",
+    "componentDurationSeconds": 209.3,
+    "scope": "Q20 attempt 2 local checks only; executable sources unchanged between tested revisions and this evidence update; no live MCP proof"
+  },
+  "q20PreviousCheckFeedback": {
+    "source": "Conductor feedback supplied with Q20 attempt 2",
+    "component": "fail",
+    "passedTests": 844,
+    "failedTests": 2,
+    "failures": [
+      "dev/fixtures/src/runtime.test.ts: store-b lost-reply replay after restart exceeded 5000ms",
+      "server/src/modules/executor/orders-policy.test.ts: concurrent first-order identity allocation had no fulfilled outcome"
+    ],
+    "cause": "not_established",
+    "paymentProviderTests": "26 passed in supplied feedback; this does not establish a full-suite pass or live MCP evidence"
+  },
+  "accessDiscovery": {
+    "scope": "current authoring continuation; operator execution is external",
+    "operatorChannelSpecified": true,
+    "operatorBundleSupplied": false,
+    "testProfileSpecified": true,
+    "scopedMountSuppliedToAuthoring": false,
+    "credentialsSearchedOrRead": false
+  },
+  "sourceCompatibility": {
+    "mainRevision": "f839069291e8b557fe77ed6fde78c38af5e6400c",
+    "probeSourceRevision": "e6763335c831e213abff06e8456e9e08b4b3fc4f",
+    "probeAndAdapterCodeUnchanged": true,
+    "sharedContractsSdkLockAndPorts": "unchanged_between_task_and_main",
+    "mainContainsT03": false,
+    "method": "temporary main archive plus owned T03 files, no merge or changes to main/forbidden paths",
+    "validate": "pass",
+    "component": "pass",
+    "componentTests": 504,
+    "componentFiles": 20,
+    "cliStartup": "pass_expected_usage_exit_2_no_network",
+    "historicalNote": "Historical pre-merge overlay at mainRevision; T03 was subsequently merged at mergeRevision. These checks do not verify a later revision or live behavior."
+  },
+  "mergeRevision": "d61c589b89bbebf5fd227559e17c974475f34105",
+  "decisionQ20": {
+    "t03Merged": true,
+    "operatorLiveProbe": "not_executed",
+    "verifiedBundleProvided": false,
+    "t16Prerequisite": "open",
+    "operatorInstructions": "scripts/payment-probe/README.md in current main"
+  }
+}

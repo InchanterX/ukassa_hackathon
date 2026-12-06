@@ -1,0 +1,7 @@
+{
+  admin off
+}
+https://app.ukassa.test:8443 {
+  tls internal
+  reverse_proxy app:8080
+}

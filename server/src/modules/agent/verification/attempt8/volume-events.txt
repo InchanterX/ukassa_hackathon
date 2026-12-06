@@ -1,0 +1,6 @@
+1796421765 mount t03-q20-a2-check-sohiv4-dependencies {"container":"412180128ee6eff23028167e8e3d7fb9ac30f5ce47d6f51e6bf1b578e485b06a","destination":"/workspace/node_modules","driver":"local","propagation":"","read/write":"true"}
+1796421790 mount ukassa-check_check_node_modules {"container":"bbb8bd1b76b228991e5b6c3d83502f694d047751a6cc5b1a18d5750ab35d1643","destination":"/workspace/node_modules","driver":"local","propagation":"","read/write":"true"}
+1796421797 mount ukassa-check_check_node_modules {"container":"85b448f7d33a5b642f1cf77a4bd756c42ec48a3336bd0fa987cab36b90935783","destination":"/workspace/node_modules","driver":"local","propagation":"","read/write":"true"}
+1796421799 unmount ukassa-check_check_node_modules {"container":"85b448f7d33a5b642f1cf77a4bd756c42ec48a3336bd0fa987cab36b90935783","driver":"local"}
+1796421804 unmount ukassa-check_check_node_modules {"container":"bbb8bd1b76b228991e5b6c3d83502f694d047751a6cc5b1a18d5750ab35d1643","driver":"local"}
+1796421811 unmount ukassa-check_check_node_modules {"container":"a0f90cf0a9a51877e37bebadc7d936e142e712aac8d73ea32ac6b8bf1258fbbb","driver":"local"}

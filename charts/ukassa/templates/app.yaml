@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ukassa-config
+data:
+  PORT: {{ .Values.ports.app | int64 | quote }}
+  PUBLIC_ORIGIN: {{ .Values.publicOrigin | quote }}
+  STORE_URL: {{ .Values.store.url | quote }}
+  STORE_OPENAPI_URL: {{ .Values.store.openapiUrl | quote }}
+  STORE_DOCS_URL: {{ .Values.store.docsUrl | quote }}
+  STORE_ALLOWLIST: {{ .Values.store.allowlist | toJson | quote }}
+  STORE_MODE: {{ .Values.store.mode | quote }}
+  WIDGET_EMBEDDING_MODE: {{ .Values.widget.embedding.mode | quote }}
+  MODEL_URL: {{ .Values.model.url | quote }}
+  MODEL_NAME: {{ .Values.model.name | quote }}
+  PAYMENT_MCP_URL: {{ .Values.payment.url | quote }}
+  PAYMENT_PROFILE: {{ .Values.payment.profile | quote }}
+  SESSION_TTL_SECONDS: {{ .Values.retention.sessionSeconds | int64 | quote }}
+  DIALOGUE_RETENTION_SECONDS: {{ .Values.retention.dialogueSeconds | int64 | quote }}
+  RESERVATION_TTL_SECONDS: {{ .Values.retention.reservationSeconds | int64 | quote }}
+  FINANCIAL_RETENTION_SECONDS: {{ .Values.retention.financialSeconds | int64 | quote }}
+  PAYMENT_RETENTION_SECONDS: {{ .Values.retention.paymentSeconds | int64 | quote }}
+  INPUT_MAX_CHARACTERS: {{ .Values.limits.inputCharacters | int64 | quote }}
+  CONTEXT_MAX_TOKENS: {{ .Values.limits.contextTokens | int64 | quote }}
+  TURN_MAX_STEPS: {{ .Values.limits.stepsPerTurn | int64 | quote }}
+  TURN_MAX_SECONDS: {{ .Values.limits.turnSeconds | int64 | quote }}
+  SESSION_MAX_TOKENS: {{ .Values.limits.sessionTokens | int64 | quote }}
+  SESSION_MAX_USD: {{ .Values.limits.sessionUsd | quote }}
+  RATE_REQUESTS_PER_MINUTE: {{ .Values.limits.requestsPerMinute | int64 | quote }}
+  RATE_BURST: {{ .Values.limits.burst | int64 | quote }}
+  TARIFF_INPUT_USD_PER_MILLION: {{ .Values.tariff.inputUsdPerMillion | quote }}
+  TARIFF_OUTPUT_USD_PER_MILLION: {{ .Values.tariff.outputUsdPerMillion | quote }}
+  STORE_ENABLED: {{ .Values.features.storeEnabled | quote }}
+  PAYMENTS_ENABLED: {{ .Values.features.paymentsEnabled | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ukassa-app
+spec:
+  replicas: {{ .Values.replicas }}
+  selector: {matchLabels: {app: ukassa-app}}
+  template:
+    metadata:
+      labels: {app: ukassa-app}
+      annotations:
+        checksum/config: {{ toJson .Values | sha256sum }}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000}
+      initContainers:
+        - name: migrate
+          image: {{ .Values.image | quote }}
+          command: [node, dev/checks/runtime-env.mjs, migrate]
+          env:
+            - {name: PGHOST, value: {{ .Values.postgres.host | quote }}}
+            - {name: PGPORT, value: {{ .Values.ports.postgres | int64 | quote }}}
+            - {name: PGDATABASE, value: {{ .Values.postgres.database | quote }}}
+            - {name: PGUSER, value: {{ .Values.postgres.user | quote }}}
+            - {name: MIGRATION_WAIT_SECONDS, value: {{ .Values.migrationWaitSeconds | int64 | quote }}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.secret }}, key: password}}
+          resources: {{- toYaml .Values.resources.migration | nindent 12 }}
+      containers:
+        - name: app
+          image: {{ .Values.image | quote }}
+          ports: [{name: http, containerPort: {{ .Values.ports.app }}}]
+          env:
+            {{- /* Separate lists keep migration credentials restricted to the DB. */}}
+            - {name: PGHOST, value: {{ .Values.postgres.host | quote }}}
+            - {name: PGPORT, value: {{ .Values.ports.postgres | int64 | quote }}}
+            - {name: PGDATABASE, value: {{ .Values.postgres.database | quote }}}
+            - {name: PGUSER, value: {{ .Values.postgres.user | quote }}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.postgres.secret }}, key: password}}
+            - {name: REDIS_HOST, value: {{ .Values.redis.host | quote }}}
+            - {name: REDIS_PORT, value: {{ .Values.ports.redis | int64 | quote }}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.redis.secret }}, key: password}}
+            - name: STORE_API_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ .Values.store.secret }}, key: api-token}}
+            - name: MODEL_API_KEY
+              valueFrom: {secretKeyRef: {name: {{ .Values.model.secret }}, key: api-key}}
+            - name: PAYMENT_MCP_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ .Values.payment.secret }}, key: mcp-token}}
+            - name: OPERATOR_PASSWORD_HASH
+              valueFrom: {secretKeyRef: {name: {{ .Values.operatorSecret }}, key: password-hash}}
+          envFrom: [{configMapRef: {name: ukassa-config}}]
+          startupProbe:
+            httpGet: {path: /health/live, port: http}
+            {{- toYaml .Values.probes.startup | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            {{- toYaml .Values.probes.readiness | nindent 12 }}
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            {{- toYaml .Values.probes.liveness | nindent 12 }}
+          resources: {{- toYaml .Values.resources.app | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: ukassa-app}
+spec:
+  selector: {app: ukassa-app}
+  ports: [{port: {{ .Values.ports.service }}, targetPort: {{ .Values.ports.app }}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: ukassa-app}
+spec:
+  tls:
+    - hosts: [{{ .Values.host | quote }}]
+      secretName: {{ .Values.tlsSecret }}
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: ukassa-app, port: {number: {{ .Values.ports.service }}}}}

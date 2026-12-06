@@ -1,0 +1,1752 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Synthetic internal store-a",
+    "version": "1.0.0",
+    "description": "Test-only internal HTTP profile; not a real provider schema or Live evidence. See /docs for clock/fault/barrier/persistence controls."
+  },
+  "servers": [
+    {
+      "url": "http://store-a:8080"
+    }
+  ],
+  "paths": {
+    "/products": {
+      "get": {
+        "operationId": "searchProducts",
+        "responses": {
+          "200": {
+            "description": "Synthetic result; validate event context and typed outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Product"
+                      }
+                    }
+                  },
+                  "required": [
+                    "products"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found/unsupported optional data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency/context/stock conflict, no new effect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Synthetic outage; retry/reconcile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "operationId": "getProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic result; validate event context and typed outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found/unsupported optional data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency/context/stock conflict, no new effect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Synthetic outage; retry/reconcile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}/history": {
+      "get": {
+        "operationId": "productHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic result; validate event context and typed outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found/unsupported optional data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency/context/stock conflict, no new effect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Synthetic outage; retry/reconcile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic result; validate event context and typed outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found/unsupported optional data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency/context/stock conflict, no new effect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Synthetic outage; retry/reconcile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cancel": {
+      "post": {
+        "operationId": "cancelOrder",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Original operation_key, unchanged on BOTH B POSTs. Scoped to role+route. Same body replays saved result; changed body is 409 before a new effect. Event IDs separately deduplicate."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          }
+        },
+        "x-idempotency": {
+          "scope": "role+path",
+          "header": "Idempotency-Key",
+          "original_body_field": "operation_key",
+          "immutable_payload": true,
+          "durable": true
+        },
+        "responses": {
+          "200": {
+            "description": "Synthetic result; validate event context and typed outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found/unsupported optional data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency/context/stock conflict, no new effect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Synthetic outage; retry/reconcile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "post": {
+        "operationId": "deliverEvent",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Original operation_key, unchanged on BOTH B POSTs. Scoped to role+route. Same body replays saved result; changed body is 409 before a new effect. Event IDs separately deduplicate."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessEvent"
+              }
+            }
+          }
+        },
+        "x-idempotency": {
+          "scope": "role+path",
+          "header": "Idempotency-Key",
+          "immutable_payload": true,
+          "durable": true
+        },
+        "responses": {
+          "200": {
+            "description": "Synthetic result; validate event context and typed outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BusinessAck"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RefundAck"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found/unsupported optional data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency/context/stock conflict, no new effect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Synthetic outage; retry/reconcile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Payment returns BusinessAck; refund returns separate RefundAck. Fault contradictory_ack intentionally violates the success schema; lost_ack drops the connection after durable effect. Neither proves fulfillment."
+      }
+    },
+    "/prepare": {
+      "post": {
+        "operationId": "prepareOrder",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Original operation_key, unchanged on BOTH B POSTs. Scoped to role+route. Same body replays saved result; changed body is 409 before a new effect. Event IDs separately deduplicate."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareRequest"
+              }
+            }
+          }
+        },
+        "x-idempotency": {
+          "scope": "role+path",
+          "header": "Idempotency-Key",
+          "original_body_field": "operation_key",
+          "immutable_payload": true,
+          "durable": true
+        },
+        "responses": {
+          "200": {
+            "description": "Synthetic result; validate event context and typed outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found/unsupported optional data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency/context/stock conflict, no new effect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Synthetic outage; retry/reconcile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Money": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "minor": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "minor",
+          "currency"
+        ]
+      },
+      "Item": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variant_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity"
+        ]
+      },
+      "Product": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variant_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "availability": {
+            "enum": [
+              "available",
+              "unavailable",
+              "unknown"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "ingredients": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "characteristics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Characteristic"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "variant_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "price": {
+                  "$ref": "#/components/schemas/Money"
+                },
+                "availability": {
+                  "enum": [
+                    "available",
+                    "unavailable",
+                    "unknown"
+                  ]
+                }
+              },
+              "required": [
+                "variant_id",
+                "name",
+                "price",
+                "availability"
+              ]
+            }
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "price",
+          "availability",
+          "url"
+        ]
+      },
+      "Characteristic": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value_type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "value_type"
+        ]
+      },
+      "Line": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variant_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unit_price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "line_total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "ingredients": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "quantity",
+          "unit_price",
+          "line_total"
+        ]
+      },
+      "Reservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reservation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "active",
+              "committed",
+              "released",
+              "expired"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reservation_id",
+          "status",
+          "expires_at"
+        ]
+      },
+      "Fulfillment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "method"
+        ]
+      },
+      "SearchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "query",
+          "limit"
+        ]
+      },
+      "SearchOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "products": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "result_id",
+          "products",
+          "expires_at"
+        ]
+      },
+      "ProductInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variant_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "product_id"
+        ]
+      },
+      "ProductOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "product",
+          "checked_at"
+        ]
+      },
+      "PrepareInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "local_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Server-local logical_order_id. Required for edits/reprepare of an existing purchase; omission must not allocate a new ID to bypass its financial guard."
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          },
+          "fulfillment": {
+            "$ref": "#/components/schemas/Fulfillment"
+          },
+          "requested_ttl_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "operation_key",
+          "items",
+          "fulfillment",
+          "requested_ttl_seconds"
+        ]
+      },
+      "PrepareOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "local_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Alias of logical_order_id; server enforces equality and owner/store membership."
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Immutable order_version_id belonging to logical_order_id; server assigns and verifies it."
+          },
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "integration_version_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "fulfillment": {
+            "$ref": "#/components/schemas/Fulfillment"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "reservation": {
+            "$ref": "#/components/schemas/Reservation"
+          },
+          "store_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prepared_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "logical_order_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "local_order_id",
+          "version_id",
+          "external_order_id",
+          "integration_version_id",
+          "lines",
+          "fulfillment",
+          "total",
+          "reservation",
+          "prepared_at",
+          "logical_order_id"
+        ]
+      },
+      "OrderInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "external_order_id"
+        ]
+      },
+      "OrderOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "store_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "fulfillment": {
+            "$ref": "#/components/schemas/Fulfillment"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "reservation": {
+            "$ref": "#/components/schemas/Reservation"
+          },
+          "store_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "external_order_id",
+          "store_status",
+          "lines",
+          "fulfillment",
+          "total",
+          "reservation",
+          "checked_at"
+        ]
+      },
+      "CancelInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "external_order_id",
+          "operation_key",
+          "reason"
+        ]
+      },
+      "CancelOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "canceled": {
+            "const": true
+          },
+          "reservation_status": {
+            "const": "released"
+          }
+        },
+        "required": [
+          "external_order_id",
+          "canceled",
+          "reservation_status"
+        ]
+      },
+      "BusinessEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "payment.succeeded",
+              "refund.succeeded"
+            ]
+          },
+          "local_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Equals logical_order_id. Event and external order/reservation refer to paid attempt.order_version_id, never arbitrary current_version_id."
+          },
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "payment_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "refund_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "logical_order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "order_version_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "event_id",
+          "type",
+          "local_order_id",
+          "external_order_id",
+          "payment_id",
+          "amount",
+          "logical_order_id",
+          "order_version_id"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "refund.succeeded"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "refund_id"
+              ]
+            }
+          }
+        ]
+      },
+      "BusinessAck": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "enum": [
+              "processed",
+              "already_processed"
+            ]
+          },
+          "order_status": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional diagnostic only; never proves fulfillment."
+          },
+          "reservation_status": {
+            "enum": [
+              "active",
+              "committed",
+              "released",
+              "expired"
+            ]
+          },
+          "fulfillment_outcome": {
+            "enum": [
+              "fulfilled",
+              "cannot_fulfill"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "event_id",
+          "result",
+          "fulfillment_outcome",
+          "reservation_status"
+        ],
+        "description": "Payment event acknowledgement. Delivery and fulfillment are separate; validate against the immutable event/version/reservation context. Refund delivery uses RefundAck.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "fulfillment_outcome": {
+                  "const": "fulfilled"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "reservation_status": {
+                  "const": "committed"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "reservation_status": {
+                  "enum": [
+                    "released",
+                    "expired"
+                  ]
+                }
+              },
+              "required": [
+                "reason"
+              ]
+            }
+          }
+        ]
+      },
+      "PriceHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "price": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              },
+              "required": [
+                "date",
+                "price"
+              ]
+            }
+          }
+        },
+        "required": [
+          "product_id",
+          "points"
+        ]
+      },
+      "RefundAck": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Refund event delivery only; never commits the purchase reservation or proves fulfillment. Compare event_id with the immutable refund event.",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "enum": [
+              "processed",
+              "already_processed"
+            ]
+          }
+        },
+        "required": [
+          "event_id",
+          "result"
+        ]
+      },
+      "PrepareRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "logical_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "fulfillment": {
+            "$ref": "#/components/schemas/Fulfillment"
+          },
+          "requested_ttl_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          }
+        },
+        "required": [
+          "logical_order_id",
+          "version_id",
+          "operation_key",
+          "items",
+          "fulfillment",
+          "requested_ttl_seconds"
+        ]
+      },
+      "AllocateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "logical_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "estimate_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "logical_order_id",
+          "version_id",
+          "operation_key",
+          "estimate_key"
+        ]
+      },
+      "Estimate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "estimate_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "logical_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "fulfillment": {
+            "$ref": "#/components/schemas/Fulfillment"
+          },
+          "delivery_fee": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "requested_ttl_seconds": {
+            "type": "integer"
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "estimate_key",
+          "logical_order_id",
+          "version_id",
+          "operation_key",
+          "lines",
+          "fulfillment",
+          "delivery_fee",
+          "total",
+          "requested_ttl_seconds",
+          "calculated_at"
+        ]
+      },
+      "StoreOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "estimate_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "logical_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "fulfillment": {
+            "$ref": "#/components/schemas/Fulfillment"
+          },
+          "delivery_fee": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "local_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "reservation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "reservation_status": {
+            "enum": [
+              "active",
+              "committed",
+              "released",
+              "expired"
+            ]
+          },
+          "store_status": {
+            "enum": [
+              "reserved",
+              "canceled",
+              "fulfilled",
+              "cannot_fulfill"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prepared_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "store_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "payment_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "estimate_key",
+          "logical_order_id",
+          "version_id",
+          "operation_key",
+          "lines",
+          "fulfillment",
+          "delivery_fee",
+          "total",
+          "calculated_at",
+          "external_order_id",
+          "local_order_id",
+          "reservation_id",
+          "reservation_status",
+          "store_status",
+          "expires_at",
+          "prepared_at",
+          "store_version"
+        ]
+      },
+      "CancelRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "operation_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "external_order_id",
+          "operation_key",
+          "reason"
+        ]
+      },
+      "CancelResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "external_order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "canceled": {
+            "const": true
+          },
+          "reservation_status": {
+            "enum": [
+              "released",
+              "expired"
+            ]
+          }
+        },
+        "required": [
+          "external_order_id",
+          "canceled",
+          "reservation_status"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "BProduct": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "availability": {
+            "enum": [
+              "available",
+              "unavailable",
+              "unknown"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "characteristics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Characteristic"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "variant_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "price": {
+                  "$ref": "#/components/schemas/Money"
+                },
+                "availability": {
+                  "enum": [
+                    "available",
+                    "unavailable",
+                    "unknown"
+                  ]
+                }
+              },
+              "required": [
+                "variant_id",
+                "name",
+                "price",
+                "availability"
+              ]
+            }
+          },
+          "sku": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "composition": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "sku",
+          "title",
+          "amount",
+          "availability",
+          "url"
+        ]
+      }
+    }
+  }
+}

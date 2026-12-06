@@ -1,0 +1,132 @@
+{
+  "task": "f065fa4c-6eb8-54e9-81cf-69dfdb3bb3e2",
+  "source_revision": "ce1e12669f3919f59aad97620d564e06c4e172fe",
+  "observed_at_utc": "2026-12-03T23:11:48.641055+00:00",
+  "environment": {
+    "runner": "node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7",
+    "database": "real PostgreSQL 17, per-test isolated schemas and independent pools",
+    "limiter": "real isolated Redis process and two clients",
+    "app_image": "not_built"
+  },
+  "checks": [
+    {
+      "command": "sh scripts/checks/run.sh validate",
+      "attempt": 1,
+      "exit_code": 217,
+      "status": "blocked",
+      "observation": "npm ci ENOTEMPTY while concurrent containers shared check_node_modules. No behavioral test executed."
+    },
+    {
+      "command": "sh scripts/checks/run.sh validate",
+      "attempt": 2,
+      "exit_code": 127,
+      "status": "blocked",
+      "observation": "npm ci completed; tsc disappeared during typecheck under concurrent shared dependency-volume use."
+    },
+    {
+      "command": "sh scripts/checks/run.sh component",
+      "exit_code": 1,
+      "status": "blocked",
+      "observation": "Worker startup errors and incomplete suite during concurrent shared dependency-volume use. This execution is not a pass; isolated same-source execution is recorded separately."
+    },
+    {
+      "command": "docker exec ukassa-model-f065fa4c npm run validate",
+      "exit_code": 0,
+      "status": "pass",
+      "scope": "Full workspace generate, typecheck, builds and JSON Schema compilation in isolated /workspace tmpfs; no shared node_modules volume."
+    },
+    {
+      "command": "docker exec ukassa-model-f065fa4c sh -c \"npx tsc -p server/tsconfig.json --noEmit && npx vitest run server/src/modules/model\"",
+      "exit_code": 0,
+      "status": "pass",
+      "files": 2,
+      "tests": 41,
+      "scope": "Production loopback HTTP transport and policy plus real PostgreSQL/Redis budget contracts."
+    },
+    {
+      "command": "docker exec ukassa-model-f065fa4c npm run component",
+      "exit_code": 0,
+      "status": "pass",
+      "files": 18,
+      "tests": 373,
+      "scope": "Entire repository component suite; dedicated tmpfs dependencies, runner CPU quota 1."
+    },
+    {
+      "command": "node --check docs/evidence/model/run-live.mjs",
+      "exit_code": 0,
+      "status": "pass",
+      "scope": "Runner syntax only."
+    },
+    {
+      "command": "docker exec ukassa-model-f065fa4c node docs/evidence/model/run-live.mjs generation-a",
+      "exit_code": 1,
+      "status": "pass",
+      "scope": "Missing runner configuration emits not_verified, no traces, nonzero exit; no external model call."
+    },
+    {
+      "command": "Ad hoc node stdin harness: execute run-live.mjs against loopback scripted HTTP, disposable PG schema and Redis, all four scenarios",
+      "exit_code": 0,
+      "status": "pass",
+      "scope": "Offline runner plumbing only. Static fixture plan/intent scripted replies deliberately substitute for a real provider. Capture endpoint/profile/traces; verify cleanup and no remaining principals. Not Live evidence. Working tree based on d4d0b11; later ce1e126 captures final runner fixes.",
+      "scenarios": [
+        {
+          "name": "generation-a",
+          "http_traces": 2,
+          "cleanup": "completed"
+        },
+        {
+          "name": "generation-b",
+          "http_traces": 2,
+          "cleanup": "completed"
+        },
+        {
+          "name": "dialogue-pizza",
+          "http_traces": 3,
+          "cleanup": "completed"
+        },
+        {
+          "name": "dialogue-soup",
+          "http_traces": 3,
+          "cleanup": "completed"
+        }
+      ]
+    }
+  ],
+  "mandatory_live": [
+    {
+      "scenario": "generation-a",
+      "profile": "deepseek-chat-synthetic-live-v1",
+      "endpoint": "operator MODEL_URL not supplied",
+      "status": "not_verified",
+      "reason": "No operator permitted endpoint profile, scoped Secret injection, runner execution or Live protocol evidence supplied."
+    },
+    {
+      "scenario": "generation-b",
+      "profile": "deepseek-chat-synthetic-live-v1",
+      "endpoint": "operator MODEL_URL not supplied",
+      "status": "not_verified",
+      "reason": "No operator permitted endpoint profile, scoped Secret injection, runner execution or Live protocol evidence supplied."
+    },
+    {
+      "scenario": "dialogue-pizza",
+      "profile": "deepseek-chat-synthetic-live-v1",
+      "endpoint": "operator MODEL_URL not supplied",
+      "status": "not_verified",
+      "reason": "No operator permitted endpoint profile, scoped Secret injection, runner execution or Live protocol evidence supplied."
+    },
+    {
+      "scenario": "dialogue-soup",
+      "profile": "deepseek-chat-synthetic-live-v1",
+      "endpoint": "operator MODEL_URL not supplied",
+      "status": "not_verified",
+      "reason": "No operator permitted endpoint profile, scoped Secret injection, runner execution or Live protocol evidence supplied."
+    }
+  ],
+  "limitations": [
+    "No full product E2E, cluster, app-image/release, Live model/store/payment acceptance was performed or inferred.",
+    "Shared repository wrapper results remain blocked by runner dependency isolation; independent isolated equivalents passed.",
+    "Host tool implementations must persist durable intents and invoke beforeEffect immediately before each external effect, with their own order/revision/fencing guards.",
+    "Module owns additive budget DDL under shared advisory lock because shared migrations are outside task ownership."
+  ],
+  "test_history": "Tests added after implementation. Two initial test-fixture errors (13 decimal USD input and expired credential predating issue time) corrected with boundary/expiry assertions retained. No prior behavioral RED claimed."
+}

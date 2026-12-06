@@ -1,0 +1,115 @@
+{
+  "task_id": "9580b11d-c30a-59b1-90f9-b5b057f7fced",
+  "attempt": 3,
+  "observed_date_utc": "2026-12-04",
+  "baseline_revision": "ff3a6f6",
+  "implementation_revision": "8bb9ede",
+  "environment": {
+    "runner_image": "node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7",
+    "database": "Real PostgreSQL 17 with isolated per-test schemas",
+    "model": "Synthetic protocol substitute only",
+    "consumer_transport": "Real HTTP source/store seams and official MCP client/server SDK; browser routes via Fastify inject; authenticated agent callbacks"
+  },
+  "behavior_changes": [
+    "Documentation paragraph/heading scopes use existing operation IDs, routes and normalized capability names; old/new scopes and transitive dependencies are combined. Shared/unattributable/malformed changes remain conservative.",
+    "Every execution observes source HTTP before reading capability health or sending store requests. No operator generation/activation/refresh or scheduler is needed on the serving path. Observation outage blocks that call without persisting global suspension.",
+    "An integration-owned Fastify preHandler adapter connects existing mounted browser/MCP routes, and app.storeTools uses the same dynamic gate. Shared security hooks and the official MCP SDK retain authentication, Origin and protocol enforcement.",
+    "Persisted owner/store-scoped order/intent references determine old integration bindings. Browser replay/cancel retains the original version after replacement activation; a new owner/order uses the active replacement.",
+    "Trusted auth/replay/limits come only from server options or the existing configured executor mount, never model/request data. No static-plan generation fallback was introduced."
+  ],
+  "checks": [
+    {
+      "command": "npx vitest run server/src/modules/integration/integration.test.ts -t \"documentation\" (streamed into pinned checks service)",
+      "status": "fail",
+      "exit_code": 1,
+      "expected_regression_failure": true,
+      "tests_failed": 2,
+      "tests_filtered_out": 20,
+      "started_at_utc": "2026-12-04T13:47:00Z",
+      "observed_assertions": [
+        "Expected suspended checkout/dependent set; received []. Execution did not refresh sources.",
+        "Expected only prepare_order affected; received get_product, prepare_order and search_products."
+      ],
+      "scope": "Both new regressions before production fixes; behavioral failures, not setup/import errors."
+    },
+    {
+      "command": "npx vitest run server/src/modules/integration/integration.test.ts -t \"documentation\" (streamed into pinned checks service)",
+      "status": "pass",
+      "exit_code": 0,
+      "tests": 2,
+      "tests_filtered_out": 20,
+      "started_at_utc": "2026-12-04T13:47:42Z",
+      "scope": "After source observation and documentation attribution fixes."
+    },
+    {
+      "command": "sh scripts/checks/run.sh validate",
+      "status": "fail",
+      "exit_code": 2,
+      "scope": "Intermediate new-code TypeScript errors; repaired before final validation. This is not behavioral RED."
+    },
+    {
+      "command": "npx tsc -p server/tsconfig.json --noEmit && npx vitest run server/src/modules/integration (streamed into pinned checks service)",
+      "status": "fail",
+      "exit_code": 1,
+      "tests_failed": 1,
+      "tests_passed": 28,
+      "scope": "Expanded browser test incorrectly expected a second independent order for the same owner. Existing orders policy intentionally denies this; corrected test uses a fresh owner without changing policy or weakening expected new-activation behavior. Serving tests were added after implementation."
+    },
+    {
+      "command": "tar --exclude=.git --exclude=.orchestra --exclude=node_modules --exclude=dist --exclude='.env*' --exclude=HANDOFF.md -cf - . | docker compose -p ukassa-check --profile check run -T --rm --no-deps --entrypoint sh checks -c 'tar -xf - -C /workspace && npx tsc -p server/tsconfig.json --noEmit && npx vitest run server/src/modules/integration'",
+      "status": "pass",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests": 29,
+      "integration_lifecycle_tests": 27,
+      "operator_runner_tests": 2,
+      "started_at_utc": "2026-12-04T13:53:41Z",
+      "duration_seconds": 16.33,
+      "scope": "Final server typecheck and owned integration/runner checks, including actual source HTTP, SDK MCP, cached agent revoke, outage/recovery, browser source drift, prepare/replay/cancel and immutable version selection."
+    },
+    {
+      "command": "sh scripts/checks/run.sh validate",
+      "revision": "8bb9ede",
+      "status": "pass",
+      "exit_code": 0,
+      "started_at_utc": "2026-12-04T13:54:25Z",
+      "scope": "Final workspace generation, all TypeScript checks/builds and schema compilation."
+    },
+    {
+      "command": "sh scripts/checks/run.sh component",
+      "revision": "8bb9ede",
+      "status": "pass",
+      "started_at_utc": "2026-12-04T13:55:05Z",
+      "exit_code": 0,
+      "test_files": 26,
+      "tests": 662,
+      "integration_lifecycle_tests": 27,
+      "operator_runner_tests": 2,
+      "fixture_runtime_tests": 23,
+      "suite_started_at_utc": "2026-12-04T13:55:15Z",
+      "duration_seconds": 102.2,
+      "scope": "Final complete workspace suite on the unchanged committed production revision. All fixture runtime tests passed without changing fixtures or timeouts."
+    },
+    {
+      "command": "git diff --check ff3a6f6 HEAD; git diff --check; parse owned evidence JSON",
+      "status": "pass",
+      "exit_code": 0,
+      "scope": "Owned-file diff, evidence syntax and self-check only; no independent review or acceptance claimed."
+    }
+  ],
+  "mandatory_live_status": "not_verified",
+  "operator_instructions": "docs/evidence/integration/README.md",
+  "limitations": [
+    "No authorized operator bundle/runner or real model/store trace was supplied. Mandatory Live A/B generation/edit/reject/activation and correlated store traces remain not_verified. No Secret access was assumed.",
+    "Documentation scope is deterministic explicit-reference attribution, not proof of arbitrary prose semantics. Shared/unattributable/malformed changes conservatively suspend all affected plan operations. A source change always invalidates pending tuples.",
+    "Source observation happens per serving call, not while idle; fetch failures fail that call closed. Healthy scopes remain durably healthy.",
+    "Production module discovery registers executor before integration; custom embeddings must retain this order. Worker adapters must explicitly pass immutable event versions.",
+    "Rendered buyer chat/narrow layouts and real model behavior were not observed; source/SDK/component evidence is not rendered UI or Live evidence.",
+    "Fastify deprecation and pre-existing Docker shared-volume label warnings occurred. No forbidden files, dependency/config/timeout changes, Secret reads, pushes or remotes changes.",
+    "Self-check only; no independent review, deployment or acceptance claimed."
+  ],
+  "final_required_checks": {
+    "validate": "pass",
+    "component": "pass"
+  }
+}

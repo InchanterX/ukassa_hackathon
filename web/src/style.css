@@ -1,0 +1,1 @@
+:root { font-family: system-ui, sans-serif; color: #17212b; background: #fff; } body { margin: 0; } main { max-width: 64rem; margin: auto; padding: 1.5rem; } :focus-visible { outline: 3px solid #005fcc; outline-offset: 2px; }

@@ -1,0 +1,19 @@
+Command: sh scripts/checks/run.sh component
+Exit code: 0
+
+Failed tests: none
+Assertion / stack traces: none
+Unhandled Errors: none reported
+
+✓ server/src/modules/agent/dialogue.test.ts (64 tests) 34613ms
+✓ completes an explicitly missing fulfillment condition after reload, without inheriting prior completed requests 610ms
+✓ restores a pending mandatory condition after reload: Два овощных супа без сельдерея и три морса, доставка, до 12 USD 505ms
+✓ restores a pending mandatory condition after reload: Собери заказ на двоих до 1 200 ₽. Нужна пицца без и по квасу каждому. Самовывоз. 444ms
+✓ a fresh complete request replaces pending conditions and a short consent never completes shopping 509ms
+✓ revalidates ingredients and order drift before accepting current-card consent 513ms
+✓ server/src/modules/executor/executor.test.ts (25 tests) 14765ms
+✓ rejects concurrent stale fencing and never duplicates store effects 418ms
+Test Files  37 passed (37)
+Tests  921 passed (921)
+Start at  21:28:11
+Duration  274.31s (tests 96%, import 4%, transform 1%)
